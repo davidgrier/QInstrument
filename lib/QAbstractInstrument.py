@@ -52,8 +52,7 @@ class QAbstractInstrument(QtCore.QObject):
         self._properties = {}
         self._methods = {}
         self._waiting: dict[str, int] = {}  # calls of set() in the queue
-        self._call.connect(self._run,
-                           QtCore.Qt.ConnectionType.QueuedConnection)
+        self._call.connect(self._run)
         self._registerProperties()
         self._registerMethods()
 
