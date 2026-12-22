@@ -79,9 +79,13 @@ Access instrument properties programmatically
 
    ds345 = QDS345().find()
    if ds345.isOpen():
-       print(ds345.get('frequency'))
-       ds345.set('frequency', 1000.0)
+       print(ds345.frequency)
+       ds345.frequency = 1000.
        ds345.close()
+
+A misspelled name raises ``AttributeError``.  ``ds345.get('frequency')`` and
+``ds345.set('frequency', 1000.)`` do the same for a name that is in a
+variable, and ``ds345.properties`` lists the names.
 
 Use a parameter tree
 --------------------

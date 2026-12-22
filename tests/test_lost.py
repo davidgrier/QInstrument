@@ -16,6 +16,7 @@ class Meter(QPollingMixin, QSerialInstrument):
 
     comm = dict(eol='\n', timeout=20)
     POLL_INTERVAL = 10
+    unplug = None       # the fixture supplies it
 
     def _registerProperties(self):
         self.registerProperty('x', getter=lambda: self.getValue('X?'),

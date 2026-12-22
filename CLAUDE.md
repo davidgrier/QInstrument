@@ -152,6 +152,8 @@ Use `QtCore.Signal`, `QtCore.Slot`, and `QtCore.Property` — **not** `pyqtSigna
 
 Do not use `pyqtProperty` anywhere in the codebase.
 
+A property is also an attribute (`lockin.frequency = 1000.` calls `set`). A new public attribute can be added by a constructor only, so that a misspelled name raises `AttributeError` (`_InstrumentMeta` marks a finished instrument). Do not attach attributes to an instrument from outside: write a subclass.
+
 #### `_register()` helper
 
 Instruments whose properties follow the standard DS345-style command convention (`CMD?` to query, `CMDvalue` to set) should define a `_register(name, cmd, dtype=float, **meta)` helper method to eliminate per-property boilerplate in `_registerProperties`:

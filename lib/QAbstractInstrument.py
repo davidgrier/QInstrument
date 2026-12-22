@@ -82,13 +82,30 @@ def codes(*labels: str) -> dict[str, int]:
     return {label: code for code, label in enumerate(labels)}
 
 
-class QAbstractInstrument(QtCore.QObject):
+class _InstrumentMeta(type(QtCore.QObject)):
+    '''Marks an instrument whose constructors, all of them, have finished.'''
+
+    def __call__(cls, *args, **kwargs):
+        instrument = super().__call__(*args, **kwargs)
+        instrument.__dict__['_isComplete'] = True
+        return instrument
+
+
+class QAbstractInstrument(QtCore.QObject, metaclass=_InstrumentMeta):
     '''Abstract base class for scientific instruments.
 
     Models instrument state as named properties registered via
     :meth:`registerProperty` and accessed through the thread-safe
     :meth:`get` and :meth:`set` slots.  Methods are registered via
     :meth:`registerMethod` and invoked by name via :meth:`execute`.
+
+    A property is also an attribute: ``lockin.frequency`` is
+    ``lockin.get('frequency')``, and ``lockin.frequency = 1000.`` is
+    ``lockin.set('frequency', 1000.)``.  A misspelled name raises
+    ``AttributeError``: once an instrument has been constructed, no public
+    attribute can be added to it.  An instrument that needs more is a
+    subclass.  An attribute that the class defines comes before a property
+    with the same name.
 
     This class has no concept of hardware communication.  A concrete
     transport subclass (e.g. :class:`QSerialInstrument`) provides the
@@ -132,6 +149,38 @@ class QAbstractInstrument(QtCore.QObject):
 
     def __repr__(self) -> str:
         return f'{self.__class__.__name__}()'
+
+    def __getattr__(self, name: str) -> Any:
+        '''Read a property; called if there is no such attribute.'''
+        if name in self.__dict__.get('_properties', ()):
+            return self.get(name)
+        raise self._noAttribute(name)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        '''Set a property, or an attribute that exists or is private.'''
+        if not self._isNew(name):
+            super().__setattr__(name, value)
+        elif name in self._properties:
+            self.set(name, value)
+        else:
+            raise self._noAttribute(name)
+
+    def __dir__(self) -> list[str]:
+        '''List the properties too, for tab completion.'''
+        return [*super().__dir__(), *self.__dict__.get('_properties', ())]
+
+    def _isNew(self, name: str) -> bool:
+        '''Return whether assigning *name* would add a public attribute.'''
+        return ('_isComplete' in self.__dict__
+                and not name.startswith('_')
+                and name not in self.__dict__
+                and not hasattr(type(self), name))
+
+    def _noAttribute(self, name: str) -> AttributeError:
+        '''Return the error for *name*; Python adds a similar name.'''
+        return AttributeError(
+            f"'{type(self).__name__}' object has no attribute '{name}'",
+            name=name, obj=self)
 
     def _isElsewhere(self) -> bool:
         '''Return True if the caller must hand its request over.
