@@ -9,16 +9,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- `state()` returns the values of all of the properties, or `state(names)` of those that are named, read-only ones included, as in QVideo.  `settings` still has only those that can be set.
 - A property may have a `unit`, which the tree shows, and `choices`, its valid values: a list, or a dict that gives the code for each label.  The tree shows the choices as a drop-down, and `get()` and `set()` use the code as before.  `codes()` labels codes that count from 0.  The instruments have them, so the time constant of an SR830 is `10 ms` in the tree and no longer `6`.
 
 ### Changed
 
+- `QPDUS210.state()`, which reads the status block of the amplifier, is now `status()`, as for the IPG laser, to make room for the `state()` of every instrument.
 - `QAbstractInstrument.properties` is a dictionary that gives a `PropertySpec` (type, range, setter and so on) for each name, as in QVideo, and no longer a list of names.  Iterating and `name in properties` work as before; use `list(instrument.properties)` for a list.  `propertyMeta()` is unchanged.
 - `QAbstractInstrument.set()` reads the property back, and `propertyValue` (and `QInstrumentWidget.propertyChanged`) carries the value that the instrument has, not the value that was asked for.  This costs one query for each `set()`; a property whose getter measures something else than its setter sets is registered with `readback=False` (`power`, `current` and `emission` of `QOpus`).
 - `set()` and `execute()` return at once when the instrument lives in a worker thread and the caller does not; `get()` and `settings` wait for the answer.  `flush()` waits until every request is done.  Nothing changes for an instrument in the main thread, as in a script.
 
 ### Fixed
 
+- A tree that was closed after its instrument replaced the saved settings with empty values.  `settings` leaves out what cannot be read, and is empty for an instrument that is closed.
 - Documentation of `low_pass_slope` of the SR844 (0 is no filter) and of the powers of the PDUS210 (mW, not W), and two labels in the widget of the SR844.
 - Trees show 1000 Hz and not 1e+03 Hz.
 - Widgets and trees wrote to the instrument in the interface thread, so the window froze until the instrument answered.

@@ -246,7 +246,7 @@ organised by manufacturer.
 - `instruments/IPGPhotonics/IPGLaser/` — `_registerProperties()`, MRO fake with `_store` getters, `status()` batch method, `_poll`, `fault_detail()`
 - `instruments/Novanta/Opus/` — base class with `WAVELENGTH`/`MINIMUM_POWER`/`MAXIMUM_POWER` class attributes; model subclasses `Opus532`, `Opus660`, `Opus1064` in sibling directories
 - `instruments/PriorScientific/Proscan/` — `_registerProperties()` with explicit lambdas (comma-delimited `CMD,value` protocol), MRO fake, `QTimer` poll, `_connectSignals()` for joystick/zdial/buttons
-- `instruments/PiezoDrive/PDUS210/` — `_registerProperties()`, three property groups, `state()` bulk binary read, `_toggle()` helper, MRO fake
+- `instruments/PiezoDrive/PDUS210/` — `_registerProperties()`, three property groups, `status()` bulk binary read, `_toggle()` helper, MRO fake
 - All `comm` dicts — long-form enum access throughout
 
 ### Not subject to migration

@@ -3,7 +3,7 @@ from concurrent.futures import Future, wait
 from dataclasses import dataclass, field
 from functools import partial
 from qtpy import QtCore
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 
 logger = logging.getLogger(__name__)
@@ -278,11 +278,11 @@ class QAbstractInstrument(QtCore.QObject):
 
     @property
     def settings(self) -> Settings:
-        '''Current values of all writable registered properties.
+        '''The properties that can be set, and their values, as a dict.
 
-        Getting this property calls every qualifying getter, which may
-        issue instrument queries.  A property qualifies when its setter
-        is not ``None`` (writable).
+        Save it and assign it later to put the instrument back as it was.
+        :meth:`state` also has the properties that are read-only, such as
+        a temperature.
 
         Setting it calls each registered setter for keys present in the
         supplied dict, skipping unknown keys and read-only properties.
@@ -297,16 +297,8 @@ class QAbstractInstrument(QtCore.QObject):
         getter and setter to filter those names.  See
         :class:`QProscan` for an example.
         '''
-        return self._ask(self._readSettings)
-
-    def _readSettings(self) -> Settings:
-        with QtCore.QMutexLocker(self.mutex):
-            props = list(self._properties.items())
-        return {
-            name: info.getter()
-            for name, info in props
-            if info.setter is not None
-        }
+        return self.state(name for name, spec in self.properties.items()
+                          if spec.setter is not None)
 
     @settings.setter
     def settings(self, settings: Settings) -> None:
@@ -320,6 +312,41 @@ class QAbstractInstrument(QtCore.QObject):
         for setter, value in calls:
             if setter is not None:
                 setter(value)
+
+    def isOpen(self) -> bool:
+        '''Return whether the instrument can answer; ``True`` by default.'''
+        return True
+
+    def state(self, names: Iterable[str] | None = None) -> Settings:
+        '''Return the current values of the properties, read together.
+
+        A property that is unknown, or cannot be read now, is left out.
+        Emits no signal.
+
+        Parameters
+        ----------
+        names : iterable of str, optional
+            Property names.  Default: all of them.
+
+        Returns
+        -------
+        dict
+            The value of each property that could be read; empty if the
+            instrument is not open.
+        '''
+        if isinstance(names, str):
+            raise TypeError(f'state() takes a list of names: [{names!r}]')
+        return self._ask(self._state, names)
+
+    def _state(self, names: Iterable[str] | None) -> Settings:
+        if not self.isOpen():
+            return {}
+        properties = self.properties
+        values = {name: properties[name].getter()
+                  for name in (properties if names is None else names)
+                  if name in properties}
+        return {name: value for name, value in values.items()
+                if value is not None}
 
     @property
     def methods(self) -> list[str]:

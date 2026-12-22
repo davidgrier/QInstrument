@@ -336,6 +336,19 @@ class TestThreadLifecycle:
         t.close()
         assert not thread.isRunning()
 
+    def test_a_closed_instrument_does_not_replace_the_saved_settings(
+            self, qtbot, tmp_path):
+        from QInstrument.instruments.StanfordResearch.SR830.instrument import (
+            QSR830)
+        inst = QSR830()
+        t = QInstrumentTree(device=inst)
+        qtbot.addWidget(t)
+        t._configure.configdir = tmp_path
+        t._configure.save(inst, {'frequency': 1000.})
+        t._restored = True
+        t.close()
+        assert t._configure.read(inst) == {'frequency': 1000.}
+
     def test_firstshow_not_repeated(self, qtbot, device, monkeypatch):
         t = QInstrumentTree(device=device)
         qtbot.addWidget(t)

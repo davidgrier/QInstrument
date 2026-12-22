@@ -163,8 +163,8 @@ class QPDUS210(QSerialInstrument):
         '''
         return self.handshake('SAVE')
 
-    def state(self) -> dict:
-        '''Read all controller state in one serial command.
+    def status(self) -> dict:
+        '''Read the status of the controller in one serial command.
 
         Transmits ``getSTATE`` and reads the 80-byte binary response,
         which encodes 7 boolean flags followed by 18 float measurements.
@@ -172,7 +172,9 @@ class QPDUS210(QSerialInstrument):
         Returns
         -------
         dict
-            Mapping of state variable names to their current values.
+            The current values, by the names of the controller: the
+            measured phase is ``measuredPhase`` here and ``phase`` in
+            :meth:`state`.
         '''
         self.transmit('getSTATE')
         data = self._interface.readn(80)

@@ -108,6 +108,12 @@ def test_order_is_kept(device):
         'set 2', 'reset', 'set 3']
 
 
+def test_the_state_is_read_in_the_worker(device):
+    device.calls.clear()
+    assert device.state(['x']) == {'x': 1.}
+    assert device.calls == [('get', False)]
+
+
 def test_settings_run_in_the_worker(device):
     device.settings = {'x': 4.}
     assert device.settings['x'] == 4.

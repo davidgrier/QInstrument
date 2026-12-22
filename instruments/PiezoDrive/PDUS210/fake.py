@@ -67,8 +67,8 @@ class QFakePDUS210(QFakeInstrument, QPDUS210):
     def save(self) -> str:
         return 'OK'
 
-    def state(self) -> dict:
-        '''Return a default state dict with all values at their defaults.'''
+    def status(self) -> dict:
+        '''Return a default status dict with all values at their defaults.'''
         return {
             'enabled':          self._store.get('enabled', False),
             'phaseTracking':    self._store.get('phaseTracking', False),

@@ -40,35 +40,35 @@ class TestPDUS210(InstrumentContractTests):
 
 
 # ---------------------------------------------------------------------------
-# state() bulk read
+# status() bulk read
 # ---------------------------------------------------------------------------
 
-class TestState:
+class TestStatus:
 
     @pytest.fixture
     def pdus210(self, qtbot):
         return QFakePDUS210()
 
-    def test_state_returns_dict(self, pdus210):
-        assert isinstance(pdus210.state(), dict)
+    def test_status_returns_dict(self, pdus210):
+        assert isinstance(pdus210.status(), dict)
 
-    def test_state_contains_motion_keys(self, pdus210):
-        result = pdus210.state()
+    def test_status_contains_motion_keys(self, pdus210):
+        result = pdus210.status()
         for key in ('enabled', 'phaseTracking', 'powerTracking',
                     'currentTracking', 'frequency', 'temperature'):
-            assert key in result, f'state() missing key {key!r}'
+            assert key in result, f'status() missing key {key!r}'
 
-    def test_state_reflects_enabled(self, pdus210):
+    def test_status_reflects_enabled(self, pdus210):
         pdus210.set('enabled', True)
-        assert pdus210.state()['enabled'] is True
+        assert pdus210.status()['enabled'] is True
 
-    def test_state_reflects_frequency(self, pdus210):
+    def test_status_reflects_frequency(self, pdus210):
         pdus210.set('frequency', 42000.0)
-        assert pdus210.state()['frequency'] == 42000.0
+        assert pdus210.status()['frequency'] == 42000.0
 
-    def test_state_reflects_phase_tracking(self, pdus210):
+    def test_status_reflects_phase_tracking(self, pdus210):
         pdus210.set('phaseTracking', True)
-        assert pdus210.state()['phaseTracking'] is True
+        assert pdus210.status()['phaseTracking'] is True
 
     def test_save_returns_ok(self, pdus210):
         assert pdus210.save() == 'OK'

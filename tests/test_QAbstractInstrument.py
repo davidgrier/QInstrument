@@ -160,6 +160,40 @@ class TestSettings:
         inst.registerProperty('a', getter=lambda: 1.0, setter=lambda v: None)
         inst.settings = {'a': 1.0, 'bogus': 99.0}  # must not raise
 
+
+# ---------------------------------------------------------------------------
+# state
+# ---------------------------------------------------------------------------
+
+class TestState:
+
+    @pytest.fixture
+    def lamp(self, inst):
+        inst.registerProperty('power', getter=lambda: 5., setter=print)
+        inst.registerProperty('heat', getter=lambda: 40., setter=None)
+        inst.registerProperty('mute', getter=lambda: None, setter=print)
+        return inst
+
+    def test_it_has_what_can_be_read(self, lamp):
+        assert lamp.state() == {'power': 5., 'heat': 40.}
+
+    def test_it_reads_the_names_that_it_is_given(self, lamp):
+        assert lamp.state(['heat', 'mute', 'bogus']) == {'heat': 40.}
+        assert lamp.state([]) == {}
+
+    def test_a_name_is_not_a_list_of_names(self, lamp):
+        with pytest.raises(TypeError):
+            lamp.state('heat')
+
+    def test_it_emits_nothing(self, lamp, qtbot):
+        with qtbot.assertNotEmitted(lamp.propertyValue):
+            lamp.state()
+
+    def test_a_closed_instrument_has_no_state_and_no_settings(self, lamp):
+        lamp.isOpen = lambda: False
+        assert lamp.state() == {}
+        assert lamp.settings == {}
+
 # ---------------------------------------------------------------------------
 # registerMethod / execute
 # ---------------------------------------------------------------------------
