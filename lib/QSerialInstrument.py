@@ -1,4 +1,5 @@
 import logging
+from functools import partial
 from typing import Literal, TypeVar, overload, ClassVar
 
 from qtpy.QtSerialPort import QSerialPortInfo
@@ -28,6 +29,9 @@ class QSerialInstrument(QAbstractInstrument):
     - :meth:`expect` — send a command and test the response string
     - :meth:`getValue` — send a command and return a typed value
     - :meth:`readn` — read an exact number of bytes (binary responses)
+
+    An exchange (a command and its reply) runs as a whole in the thread
+    that the instrument lives in, whichever thread asks for it.
 
     All five methods are defined here.  A future transport subclass
     (e.g. ``QGPIBInstrument``) would provide the same API over a
@@ -149,7 +153,7 @@ class QSerialInstrument(QAbstractInstrument):
         data : str | bytes
             Data to send.  See :meth:`QSerialInterface.transmit`.
         '''
-        self._interface.transmit(data)
+        self._ask(self._interface.transmit, data)
 
     @overload
     def receive(self, eol: str | bytes | None = None, *,
@@ -179,7 +183,7 @@ class QSerialInstrument(QAbstractInstrument):
         str | bytes
             Response from the instrument.
         '''
-        return self._interface.receive(eol, raw)
+        return self._ask(self._interface.receive, eol, raw)
 
     def readn(self, n: int = 1) -> bytes:
         '''Read exactly *n* bytes from the instrument.
@@ -197,7 +201,7 @@ class QSerialInstrument(QAbstractInstrument):
         bytes
             The bytes received; shorter than *n* if the read timed out.
         '''
-        return self._interface.readn(n)
+        return self._ask(self._interface.readn, n)
 
     def handshake(self, data: str, **kwargs) -> str:
         '''Transmit a command and return the instrument's response.
@@ -214,6 +218,9 @@ class QSerialInstrument(QAbstractInstrument):
         str
             Stripped response string from the instrument.
         '''
+        return self._ask(partial(self._handshake, data, **kwargs))
+
+    def _handshake(self, data: str, **kwargs) -> str:
         self.transmit(data)
         response = self.receive(**kwargs)
         if isinstance(response, bytes):

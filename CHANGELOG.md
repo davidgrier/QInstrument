@@ -7,6 +7,17 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- `QAbstractInstrument.set()` reads the property back, and `propertyValue` (and `QInstrumentWidget.propertyChanged`) carries the value that the instrument has, not the value that was asked for.  This costs one query for each `set()`; a property whose getter measures something else than its setter sets is registered with `readback=False` (`power`, `current` and `emission` of `QOpus`).
+- `set()` and `execute()` return at once when the instrument lives in a worker thread and the caller does not; `get()` and `settings` wait for the answer.  `flush()` waits until every request is done.  Nothing changes for an instrument in the main thread, as in a script.
+
+### Fixed
+
+- Widgets and trees wrote to the instrument in the interface thread, so the window froze until the instrument answered.
+- The interface thread and the worker thread could use the serial port at the same time and mix up their replies, for example when the Proscan stage was moved while its position was polled.  Each exchange now runs in the thread of the instrument.
+- Controls showed the value that was asked for when the instrument had rounded or limited it.
+
 ## [3.1.0] — 2026-11-23
 
 ### Added

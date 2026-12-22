@@ -20,8 +20,8 @@ class QPollingMixin:
 
     :meth:`startPolling` must be called from the thread that owns the
     instrument (the worker thread, after :meth:`moveToThread`).
-    :meth:`QInstrumentWidget` and :meth:`QInstrumentTree` handle this
-    automatically via ``QMetaObject.invokeMethod``.
+    A widget that wants polling starts it with
+    ``QMetaObject.invokeMethod``, as :class:`QProscanWidget` does.
 
     :meth:`stopPolling` may be called from any thread — it only sets
     a flag that :meth:`_poll` checks before scheduling its next call.

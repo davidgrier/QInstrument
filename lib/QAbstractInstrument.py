@@ -1,4 +1,6 @@
 import logging
+from concurrent.futures import Future, wait
+from functools import partial
 from qtpy import QtCore
 from typing import Any, Callable
 
@@ -21,28 +23,93 @@ class QAbstractInstrument(QtCore.QObject):
     transport subclass (e.g. :class:`QSerialInstrument`) provides the
     I/O layer and higher-level communication helpers.
 
+    An instrument that has been moved to a worker thread is used in that
+    thread only.  :meth:`set` and :meth:`execute` may be called from any
+    thread: the call is queued, in order, and returns at once.
+    :meth:`get` and :attr:`settings` wait for the calls before them and
+    for the answer.  Other methods run in the thread that calls them,
+    but each exchange with a serial instrument runs in its own thread
+    (see :class:`QSerialInstrument`), so that replies are not mixed up.
+
     Signals
     -------
     propertyValue(str, object)
         Emitted by :meth:`get` and :meth:`set` with the property name
-        and its current value.
+        and the value that the instrument has.  A value that is out of
+        date, because another :meth:`set` of the property is waiting,
+        is not announced.
     '''
 
     PropertyValue = bool | int | float | str
     Settings = dict[str, PropertyValue]
 
     propertyValue = QtCore.Signal(str, object)
+    _call = QtCore.Signal(object)
 
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
         self.mutex = QtCore.QMutex()
         self._properties = {}
         self._methods = {}
+        self._waiting: dict[str, int] = {}  # calls of set() in the queue
+        self._call.connect(self._run,
+                           QtCore.Qt.ConnectionType.QueuedConnection)
         self._registerProperties()
         self._registerMethods()
 
     def __repr__(self) -> str:
         return f'{self.__class__.__name__}()'
+
+    def _isElsewhere(self) -> bool:
+        '''Return True if the caller must hand its request over.
+
+        That is so if the instrument lives in a worker thread that is
+        running, and the caller is in another one.  An instrument in the
+        main thread is used directly, because a script may have no event
+        loop there to answer.
+        '''
+        app = QtCore.QCoreApplication.instance()
+        thread = self.thread()
+        return not (app is None or thread is None
+                    or thread is app.thread()
+                    or thread is QtCore.QThread.currentThread()
+                    or not thread.isRunning())
+
+    @QtCore.Slot(object)
+    def _run(self, job: Callable[[], None]) -> None:
+        '''Run a job that another thread has handed over.'''
+        try:
+            job()
+        except Exception:       # nobody waits for it
+            logger.exception(f'{type(self).__name__}: a request failed')
+
+    def _ask(self, function: Callable, *args: Any) -> Any:
+        '''Return ``function(*args)``, run in the instrument's thread.'''
+        if not self._isElsewhere():
+            return function(*args)
+        answer: Future = Future()
+
+        def job() -> None:
+            if not answer.set_running_or_notify_cancel():
+                return
+            try:
+                answer.set_result(function(*args))
+            except Exception as ex:
+                answer.set_exception(ex)
+
+        self._call.emit(job)
+        while not wait([answer], timeout=0.5).done:
+            if not self._isElsewhere() and answer.cancel():
+                return function(*args)      # its thread has ended
+        return answer.result()
+
+    def flush(self) -> None:
+        '''Wait until the instrument has done what was asked of it.
+
+        Call it before the thread of the instrument is stopped, so that
+        the last changes are not lost.
+        '''
+        self._ask(lambda: None)
 
     def _registerProperties(self) -> None:
         '''Register instrument properties.
@@ -96,6 +163,9 @@ class QAbstractInstrument(QtCore.QObject):
         **meta :
             Arbitrary metadata stored alongside the property
             (e.g. ``minimum``, ``maximum``, ``step``).
+            ``readback=False`` tells :meth:`set` not to read the property
+            back, for a getter that measures something other than what the
+            setter sets, such as the output of a laser that is ramping.
         '''
         if getter is _AUTO:
             def _getter(): return getattr(self, f'_{name}')
@@ -148,6 +218,9 @@ class QAbstractInstrument(QtCore.QObject):
         getter and setter to filter those names.  See
         :class:`QProscan` for an example.
         '''
+        return self._ask(self._readSettings)
+
+    def _readSettings(self) -> Settings:
         with QtCore.QMutexLocker(self.mutex):
             props = list(self._properties.items())
         return {
@@ -158,6 +231,9 @@ class QAbstractInstrument(QtCore.QObject):
 
     @settings.setter
     def settings(self, settings: Settings) -> None:
+        self._ask(self._writeSettings, settings)
+
+    def _writeSettings(self, settings: Settings) -> None:
         with QtCore.QMutexLocker(self.mutex):
             calls = [(self._properties[k]['setter'], v)
                      for k, v in settings.items()
@@ -191,14 +267,24 @@ class QAbstractInstrument(QtCore.QObject):
         PropertyValue or None
             Current value, or ``None`` if *key* is unknown.
         '''
+        return self._ask(self._get, key)
+
+    def _get(self, key: str) -> PropertyValue | None:
         with QtCore.QMutexLocker(self.mutex):
             if key not in self._properties:
                 logger.error(f'Unknown property: {key}')
                 return None
             getter = self._properties[key]['getter']
         value = getter()
-        self.propertyValue.emit(key, value)
+        self._announce(key, value)
         return value
+
+    def _announce(self, key: str, value: PropertyValue | None) -> None:
+        '''Emit :attr:`propertyValue`, unless a newer value is waiting.'''
+        with QtCore.QMutexLocker(self.mutex):
+            waiting = self._waiting.get(key, 0)
+        if not waiting:
+            self.propertyValue.emit(key, value)
 
     @QtCore.Slot(str, object)
     def set(self, key: str, value: PropertyValue) -> None:
@@ -206,10 +292,12 @@ class QAbstractInstrument(QtCore.QObject):
 
         Thread-safe Qt slot.  The registry lock is released before
         calling the setter, so the setter may safely call other
-        instrument methods without deadlocking.  Emits
-        :attr:`propertyValue` with the new value on success.  Logs a
-        warning if the property is read-only and an error if the key
-        is not registered.
+        instrument methods without deadlocking.  The value is then read
+        back, and :attr:`propertyValue` is emitted with the value that the
+        instrument has, which may not be *value*: an instrument may round
+        or limit it.  If it cannot be read, or was registered with
+        ``readback=False``, *value* is announced.  Logs a warning if the
+        property is read-only and an error if the key is not registered.
 
         Parameters
         ----------
@@ -218,17 +306,33 @@ class QAbstractInstrument(QtCore.QObject):
         value : PropertyValue
             New value to assign.
         '''
+        if self._isElsewhere():
+            with QtCore.QMutexLocker(self.mutex):
+                self._waiting[key] = self._waiting.get(key, 0) + 1
+            self._call.emit(partial(self._setLater, key, value))
+        else:
+            self._set(key, value)
+
+    def _setLater(self, key: str, value: PropertyValue) -> None:
+        with QtCore.QMutexLocker(self.mutex):
+            self._waiting[key] -= 1
+        self._set(key, value)
+
+    def _set(self, key: str, value: PropertyValue) -> None:
         with QtCore.QMutexLocker(self.mutex):
             if key not in self._properties:
                 logger.error(f'Unknown property: {key}')
                 return
-            setter = self._properties[key]['setter']
+            spec = self._properties[key]
+            getter, setter = spec['getter'], spec['setter']
+            readback = spec.get('readback', True)
         if setter is None:
             logger.warning(f'Property {key!r} is read-only')
             return
         logger.debug(f'Setting {key}: {value}')
         setter(value)
-        self.propertyValue.emit(key, value)
+        actual = getter() if readback else None
+        self._announce(key, value if actual is None else actual)
 
     def propertyMeta(self, name: str) -> dict:
         '''Return a copy of the metadata for a registered property.
@@ -267,6 +371,12 @@ class QAbstractInstrument(QtCore.QObject):
         key : str
             Registered method name.
         '''
+        if self._isElsewhere():
+            self._call.emit(partial(self._execute, key))
+        else:
+            self._execute(key)
+
+    def _execute(self, key: str) -> None:
         with QtCore.QMutexLocker(self.mutex):
             if key not in self._methods:
                 logger.error(f'Unknown method: {key}')

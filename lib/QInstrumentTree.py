@@ -329,11 +329,10 @@ class QInstrumentTree(ParameterTree):
         '''Move the device into a dedicated worker thread.
 
         Only applies to :class:`QSerialInstrument` instances — fake
-        instruments stay on the main thread.  After this call, all
-        :meth:`device.get` and :meth:`device.set` invocations from the
-        GUI thread are delivered as queued slot calls and processed
-        sequentially by the worker thread's event loop, keeping serial
-        I/O off the main thread entirely.
+        instruments stay on the main thread.  After this call,
+        :meth:`device.set` and :meth:`device.execute` are queued for the
+        worker thread, so that the GUI does not wait for the instrument;
+        :meth:`device.get` waits for its answer.
         '''
         from QInstrument.lib.QSerialInstrument import QSerialInstrument
         if not isinstance(self._device, QSerialInstrument):
@@ -356,6 +355,7 @@ class QInstrumentTree(ParameterTree):
         if self._thread is not None:
             if hasattr(self._device, 'stopPolling'):
                 self._device.stopPolling()
+            self._device.flush()        # the last changes are not lost
             self._thread.quit()
             self._thread.wait()
         if self._restored and self._device is not None:
@@ -365,8 +365,9 @@ class QInstrumentTree(ParameterTree):
     def _onParamChanged(self, name: str, value) -> None:
         '''Send a tree-initiated value change to the device.
 
-        Guarded by :attr:`_updating` to prevent re-entrant updates when
-        the device echoes the change back via ``propertyValue``.
+        The device answers with the value that it has, which
+        :meth:`_onDevicePropertyValue` shows.  Guarded by
+        :attr:`_updating`, so that the answer is not sent back.
 
         Parameters
         ----------
@@ -377,11 +378,7 @@ class QInstrumentTree(ParameterTree):
         '''
         if self._updating:
             return
-        self._updating = True
-        try:
-            self._device.set(name, value)
-        finally:
-            self._updating = False
+        self._device.set(name, value)
 
     @QtCore.Slot(str, object)
     def _onDevicePropertyValue(self, name: str, value) -> None:

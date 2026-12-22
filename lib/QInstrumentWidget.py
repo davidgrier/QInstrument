@@ -67,8 +67,8 @@ class QInstrumentWidget(QtWidgets.QWidget):
     Signals
     -------
     propertyChanged(str, object)
-        Emitted after a linked widget updates the device, carrying
-        the property name and the new value.
+        Emitted after a linked widget has updated the device, carrying
+        the property name and the value that the device has.
     '''
 
     wsetter: ClassVar[dict] = {'QCheckBox':      'setChecked',
@@ -115,6 +115,7 @@ class QInstrumentWidget(QtWidgets.QWidget):
         self._configure = Configure()
         self._restored = False
         self._debounceTimers: list[QtCore.QTimer] = []
+        self._sent: set[str] = set()    # changes that wait for the answer
         self._thread: QtCore.QThread | None = None
         uic.loadUi(self._uiPath(), self)
         if device is None and self.INSTRUMENT is not None:
@@ -315,6 +316,10 @@ class QInstrumentWidget(QtWidgets.QWidget):
                 setter(value)
             except Exception as ex:
                 logger.error(f'Could not set {name} to {value}: {ex}')
+        if name in self._sent:
+            self._sent.discard(name)
+            self.waitForDevice()
+            self.propertyChanged.emit(name, value)
 
     def _connectSignals(self) -> None:
         '''Connect linked widget signals to the device and propertyChanged.
@@ -389,7 +394,8 @@ class QInstrumentWidget(QtWidgets.QWidget):
         '''Send *value* to the device for property *name*.
 
         Called by both :meth:`_setDeviceProperty` (direct path) and the
-        debounce timer timeout (rate-limited path).
+        debounce timer timeout (rate-limited path).  The device answers
+        with the value that it has, which :meth:`_onPropertyValue` shows.
 
         Parameters
         ----------
@@ -400,9 +406,8 @@ class QInstrumentWidget(QtWidgets.QWidget):
         '''
         if name in self._properties:
             logger.debug(f'Setting device: {name}: {value}')
+            self._sent.add(name)
             self._device.set(name, value)
-            self.waitForDevice()
-            self.propertyChanged.emit(name, value)
 
     @QtCore.Slot(bool)
     @QtCore.Slot(int)
@@ -421,7 +426,8 @@ class QInstrumentWidget(QtWidgets.QWidget):
     def waitForDevice(self) -> None:
         '''Block until the device has completed the most recent change.
 
-        Called by :meth:`_setDeviceProperty` after every device write.
+        Called after every device write that a linked widget asked for,
+        before :attr:`propertyChanged` is emitted.
         The base implementation is a no-op; subclasses should override
         this if the instrument requires a settling delay.
         '''
@@ -460,11 +466,10 @@ class QInstrumentWidget(QtWidgets.QWidget):
         '''Move the device into a dedicated worker thread.
 
         Only applies to :class:`QSerialInstrument` instances — fake
-        instruments stay on the main thread.  After this call, all
-        :meth:`device.get` and :meth:`device.set` invocations from the
-        GUI thread are delivered as queued slot calls and processed
-        sequentially by the worker thread's event loop, keeping serial
-        I/O off the main thread entirely.
+        instruments stay on the main thread.  After this call,
+        :meth:`device.set` and :meth:`device.execute` are queued for the
+        worker thread, so that the GUI does not wait for the instrument;
+        :meth:`device.get` waits for its answer.
         '''
         if not isinstance(self._device, QSerialInstrument):
             return
@@ -535,6 +540,7 @@ class QInstrumentWidget(QtWidgets.QWidget):
         if self._thread is not None:
             if hasattr(self._device, 'stopPolling'):
                 self._device.stopPolling()
+            self._device.flush()        # the last changes are not lost
             self._thread.quit()
             self._thread.wait()
         if self._restored and self._device is not None:

@@ -89,7 +89,8 @@ class QOpus(QSerialInstrument):
         self._maximum_power: float = self.MAXIMUM_POWER
         self._power: float = 0.
         register = self.registerProperty
-        register('power', ptype=float,
+        # The laser reports its output, which follows a change slowly.
+        register('power', ptype=float, readback=False,
                  getter=self._getPower,
                  setter=self._setPower,
                  minimum=self.MINIMUM_POWER,
@@ -103,10 +104,10 @@ class QOpus(QSerialInstrument):
                  getter=lambda: self.WAVELENGTH)
         register('minimum_power', ptype=float, setter=None,
                  getter=lambda: self.MINIMUM_POWER)
-        register('current', ptype=float,
+        register('current', ptype=float, readback=False,
                  getter=self._getCurrent,
                  setter=lambda v: self.handshake(f'CURRENT={float(v)}'))
-        register('emission', ptype=bool,
+        register('emission', ptype=bool, readback=False,
                  getter=lambda: self._power > 0,
                  setter=self._setEmission)
         register('status', ptype=bool, setter=None,

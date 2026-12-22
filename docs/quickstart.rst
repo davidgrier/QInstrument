@@ -167,3 +167,8 @@ to the device once the user pauses:
 No widget code is required.  Properties without ``debounce`` (or with
 ``debounce=0``) continue to update the device on every signal
 emission, as before.
+
+After each change the property is read back, so that the control shows the
+value that the instrument has, which may be rounded or limited.  If the getter
+measures something other than what the setter sets, such as the output of a
+laser that is ramping, register the property with ``readback=False``.
