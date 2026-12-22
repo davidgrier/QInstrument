@@ -154,18 +154,20 @@ Do not use `pyqtProperty` anywhere in the codebase.
 
 #### `_register()` helper
 
-Instruments whose properties follow the standard DS345-style command convention (`CMD?` to query, `CMDvalue` to set) should define a `_register(name, cmd, dtype=float)` helper method to eliminate per-property boilerplate in `_registerProperties`:
+Instruments whose properties follow the standard DS345-style command convention (`CMD?` to query, `CMDvalue` to set) should define a `_register(name, cmd, dtype=float, **meta)` helper method to eliminate per-property boilerplate in `_registerProperties`:
 
 ```python
-def _register(self, name: str, cmd: str, dtype: type = float) -> None:
+def _register(self, name: str, cmd: str, dtype: type = float, **meta) -> None:
     if dtype is bool:
         def getter(): return bool(self.getValue(f'{cmd}?', int))
         def setter(v): return self.transmit(f'{cmd}{int(bool(v))}')
     else:
         def getter(): return self.getValue(f'{cmd}?', dtype)
         def setter(v): return self.transmit(f'{cmd}{dtype(v)}')
-    self.registerProperty(name, getter=getter, setter=setter, ptype=dtype)
+    self.registerProperty(name, getter=getter, setter=setter, ptype=dtype, **meta)
 ```
+
+Give a property its `unit`, and `choices` if it has only a few valid values: `choices=codes('High', 'Normal')` labels codes that count from 0. A range is `minimum` and `maximum`, never `choices`. The suite checks that the fake has the same units and choices, and that a drop-down of the `.ui` file has the same labels.
 
 Properties that don't fit the pattern (non-standard response format, internal state) use `registerProperty()` directly.
 

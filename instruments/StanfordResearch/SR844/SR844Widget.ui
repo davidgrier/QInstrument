@@ -207,7 +207,7 @@
         </item>
         <item>
          <property name="text">
-          <string>    ·1 Vrms</string>
+          <string>    1 Vrms</string>
          </property>
         </item>
        </widget>
@@ -263,7 +263,7 @@
         </item>
         <item>
          <property name="text">
-          <string>Low</string>
+          <string>Low Noise</string>
          </property>
         </item>
        </widget>

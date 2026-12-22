@@ -18,12 +18,12 @@ class QFakeOpus(QFakeInstrument, QOpus):
 
     def _registerProperties(self) -> None:
         register = self.registerProperty
-        register('power', ptype=float,
+        register('power', ptype=float, unit='mW',
                  getter=lambda: self._store.get('power', 0.),
                  setter=self._fakeSetPower,
                  minimum=self.MINIMUM_POWER,
                  maximum=self.MAXIMUM_POWER)
-        register('maximum_power', ptype=float,
+        register('maximum_power', ptype=float, unit='mW',
                  getter=lambda: self._store.get(
                      'maximum_power', self.MAXIMUM_POWER),
                  setter=lambda v: self._store.__setitem__(
@@ -32,11 +32,11 @@ class QFakeOpus(QFakeInstrument, QOpus):
                          self.MAXIMUM_POWER)),
                  minimum=self.MINIMUM_POWER,
                  maximum=self.MAXIMUM_POWER)
-        register('wavelength', ptype=float, setter=None,
+        register('wavelength', ptype=float, unit='nm', setter=None,
                  getter=lambda: self.WAVELENGTH)
-        register('minimum_power', ptype=float, setter=None,
+        register('minimum_power', ptype=float, unit='mW', setter=None,
                  getter=lambda: self.MINIMUM_POWER)
-        register('current', ptype=float,
+        register('current', ptype=float, unit='%',
                  getter=lambda: self._store.get('current', 0.),
                  setter=lambda v: self._store.__setitem__(
                      'current', float(v)))
@@ -48,9 +48,9 @@ class QFakeOpus(QFakeInstrument, QOpus):
                  getter=lambda: self._store.get('status', True))
         register('version', ptype=str, setter=None,
                  getter=lambda: self._store.get('version', 'FAKE'))
-        register('laser_temperature', ptype=float, setter=None,
+        register('laser_temperature', ptype=float, unit='°C', setter=None,
                  getter=lambda: self._store.get('laser_temperature', 25.))
-        register('psu_temperature', ptype=float, setter=None,
+        register('psu_temperature', ptype=float, unit='°C', setter=None,
                  getter=lambda: self._store.get('psu_temperature', 25.))
         self.identification = 'Fake Novanta Opus Laser'
 

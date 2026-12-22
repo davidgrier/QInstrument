@@ -35,6 +35,12 @@ class PropertySpec:
         The Python type of the value.
     minimum, maximum, step : float or None
         Describe a number.
+    unit : str or None
+        The unit of the value, as it is shown (``'Hz'``).
+    choices : list, dict or None
+        The valid values, if there are only a few: a list, or a dict that
+        gives the value for each label (``{'10 ms': 6}``) if the instrument
+        uses codes.  See :func:`codes`.
     debounce : int or None
         Milliseconds that a widget waits after the last change.
     readback : bool
@@ -49,6 +55,8 @@ class PropertySpec:
     minimum: float | None = None
     maximum: float | None = None
     step: float | None = None
+    unit: str | None = None
+    choices: list | dict[str, Any] | None = None
     debounce: int | None = None
     readback: bool = True
     extra: dict[str, Any] = field(default_factory=dict)
@@ -63,7 +71,15 @@ class PropertySpec:
         return given | self.extra
 
 
-_META = ('minimum', 'maximum', 'step', 'debounce')
+_META = ('minimum', 'maximum', 'step', 'unit', 'choices', 'debounce')
+
+
+def codes(*labels: str) -> dict[str, int]:
+    '''Return :attr:`PropertySpec.choices` for codes that count from 0.
+
+    ``codes('High', 'Normal')`` is ``{'High': 0, 'Normal': 1}``.
+    '''
+    return {label: code for code, label in enumerate(labels)}
 
 
 class QAbstractInstrument(QtCore.QObject):
@@ -216,7 +232,8 @@ class QAbstractInstrument(QtCore.QObject):
             Default: ``float``.
         **meta :
             Metadata stored in the :class:`PropertySpec`
-            (e.g. ``minimum``, ``maximum``, ``step``).
+            (e.g. ``minimum``, ``maximum``, ``step``, ``unit``,
+            ``choices``).
             ``readback=False`` tells :meth:`set` not to read the property
             back, for a getter that measures something other than what the
             setter sets, such as the output of a laser that is ramping.
@@ -444,4 +461,4 @@ class QAbstractInstrument(QtCore.QObject):
         method()
 
 
-__all__ = ['PropertySpec', 'QAbstractInstrument']
+__all__ = ['PropertySpec', 'QAbstractInstrument', 'codes']

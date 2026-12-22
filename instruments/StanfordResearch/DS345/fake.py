@@ -18,7 +18,7 @@ class QFakeDS345(QFakeInstrument, QDS345):
 
     def _registerProperties(self) -> None:
         QDS345._registerProperties(self)
-        self.registerProperty('amplitude',
+        self.registerProperty('amplitude', unit='Vpp',
                               getter=lambda: self._store.get('amplitude', 1.),
                               setter=lambda v: self._store.__setitem__(
                                   'amplitude', float(v)))

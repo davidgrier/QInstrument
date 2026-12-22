@@ -48,7 +48,8 @@ class QFakeInstrument(QAbstractInstrument):
         self.identification = f'Fake {type(self).__name__}'
         QAbstractInstrument.__init__(self, *args, **kwargs)
 
-    def _register(self, name: str, cmd: str, dtype: type = float) -> None:
+    def _register(self, name: str, cmd: str, dtype: type = float,
+                  **meta) -> None:
         '''Register a property backed by :attr:`_store`.
 
         Overrides the real instrument's ``_register()`` via MRO.  *cmd* is
@@ -62,6 +63,8 @@ class QFakeInstrument(QAbstractInstrument):
             Ignored.  Present to match the real instrument's signature.
         dtype : type, optional
             Value type for storage coercion.  Default: ``float``.
+        **meta :
+            Metadata such as ``unit`` and ``choices``.
         '''
         def getter():
             return self._store.get(name, dtype())
@@ -72,7 +75,8 @@ class QFakeInstrument(QAbstractInstrument):
         self.registerProperty(name,
                               getter=getter,
                               setter=setter,
-                              ptype=dtype)
+                              ptype=dtype,
+                              **meta)
 
     def transmit(self, data) -> None:
         '''No-op: fake instruments have no transport layer.'''

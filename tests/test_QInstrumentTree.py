@@ -345,3 +345,54 @@ class TestThreadLifecycle:
         from qtpy.QtGui import QShowEvent
         t.showEvent(QShowEvent())
         assert calls == []
+
+
+# ---------------------------------------------------------------------------
+# choices and units
+# ---------------------------------------------------------------------------
+
+class TestChoicesAndUnits:
+
+    @pytest.fixture
+    def device(self, qtbot):
+        device = QFakeInstrument()
+        device._register('filter', '', int, choices={'1 ms': 4, '3 ms': 5})
+        device._register('mode', '', str, choices=['slow', 'fast'])
+        device._register('frequency', '', float, unit='Hz')
+        device.set('filter', 5)
+        device.set('mode', 'fast')
+        device.set('frequency', 30200000.5)
+        return device
+
+    @staticmethod
+    def shown(tree, name):
+        widget = next(iter(tree._params[name].items)).widget
+        return (widget.currentText() if name != 'frequency'
+                else widget.text())
+
+    def test_a_label_stands_for_its_code(self, tree, device):
+        tree._syncProperties()
+        assert self.shown(tree, 'filter') == '3 ms'
+        tree._params['filter'].setValue(4)
+        assert device.get('filter') == 4
+        assert self.shown(tree, 'filter') == '1 ms'
+
+    def test_a_list_of_values(self, tree, device):
+        tree._syncProperties()
+        assert self.shown(tree, 'mode') == 'fast'
+        tree._params['mode'].setValue('slow')
+        assert device.get('mode') == 'slow'
+
+    def test_making_the_tree_writes_nothing(self, tree, device):
+        assert device.settings == {
+            'filter': 5, 'mode': 'fast', 'frequency': 30200000.5}
+
+    def test_an_unknown_code_is_shown_as_it_is(self, tree, device, caplog):
+        device.set('filter', 9)
+        assert self.shown(tree, 'filter') == '9'
+        assert 'not one of its choices' in caplog.text
+        assert device.get('filter') == 9
+
+    def test_the_unit_follows_the_value(self, tree):
+        tree._syncProperties()
+        assert self.shown(tree, 'frequency') == '30200000.5 Hz'

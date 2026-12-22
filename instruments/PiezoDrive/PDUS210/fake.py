@@ -27,7 +27,8 @@ class QFakePDUS210(QFakeInstrument, QPDUS210):
                 getter=lambda n=name, d=default: self._store.get(n, d),
                 setter=lambda v, n=name, t=dtype: (
                     self._store.update({n: t(v)})),
-                ptype=dtype)
+                ptype=dtype,
+                unit=self._UNITS.get(name))
         for name, default in (
                 ('phaseGain',   1),
                 ('powerGain',   1),
@@ -36,7 +37,8 @@ class QFakePDUS210(QFakeInstrument, QPDUS210):
                 name,
                 getter=lambda n=name, d=default: self._store.get(n, d),
                 setter=lambda v, n=name: self._store.update({n: int(v)}),
-                ptype=int)
+                ptype=int,
+                unit=self._UNITS.get(name))
         for name in ('phaseTracking', 'powerTracking', 'currentTracking',
                      'frequencyWrapping', 'enabled'):
             self.registerProperty(
@@ -55,7 +57,8 @@ class QFakePDUS210(QFakeInstrument, QPDUS210):
                 name,
                 getter=lambda n=name, d=default: self._store.get(n, d),
                 setter=None,
-                ptype=dtype)
+                ptype=dtype,
+                unit=self._UNITS.get(name))
 
     def identify(self) -> bool:
         '''Return True: a fake instrument is always the right device.'''

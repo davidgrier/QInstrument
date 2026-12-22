@@ -7,3 +7,5 @@ QAbstractInstrument
 
 .. autoclass:: QInstrument.lib.QAbstractInstrument.PropertySpec
    :members:
+
+.. autofunction:: QInstrument.lib.QAbstractInstrument.codes

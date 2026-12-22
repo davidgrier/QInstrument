@@ -1,5 +1,6 @@
 from typing import ClassVar
 import logging
+from QInstrument.lib.QAbstractInstrument import codes
 from QInstrument.lib.QSerialInstrument import QSerialInstrument
 
 
@@ -102,23 +103,45 @@ class QSR830(QSerialInstrument):
         ``super()._registerProperties()`` first.
         '''
         # Reference and Phase
-        self._register('amplitude',          'SLVL', float)
-        self._register('frequency',          'FREQ', float)
+        self._register('amplitude',          'SLVL', float, unit='V')
+        self._register('frequency',          'FREQ', float, unit='Hz')
         self._register('harmonic',           'HARM', int)
         self._register('internal_reference', 'FMOD', bool)
-        self._register('phase',              'PHAS', float)
-        self._register('reference_trigger',  'RSLP', int)
+        self._register('phase',              'PHAS', float, unit='°')
+        self._register('reference_trigger', 'RSLP', int,
+                       choices=codes('Sine Zero Crossing',
+                                     'TTL Rising Edge', 'TTL Falling Edge'))
         # Input and Filter
         self._register('dc_coupling',         'ICPL', bool)
-        self._register('input_configuration', 'ISRC', int)
-        self._register('line_filter',         'ILIN', int)
+        self._register('input_configuration', 'ISRC', int,
+                       choices=codes('A', 'A-B', 'I (1 MΩ)', 'I (100 MΩ)'))
+        self._register('line_filter', 'ILIN', int,
+                       choices=codes('None', 'Line Frequency',
+                                     '2x Line Frequency', 'Both'))
         self._register('shield_grounding',    'IGND', bool)
         # Gain and Time Constant
-        self._register('dynamic_reserve',    'RMOD', int)
-        self._register('low_pass_slope',     'OFSL', int)
-        self._register('sensitivity',        'SENS', int)
+        self._register('dynamic_reserve', 'RMOD', int,
+                       choices=codes('High', 'Normal', 'Low Noise'))
+        self._register('low_pass_slope', 'OFSL', int,
+                       choices=codes('6 dB/octave', '12 dB/octave',
+                                     '18 dB/octave', '24 dB/octave'))
+        self._register('sensitivity', 'SENS', int,
+                       choices=codes('2 nV/fA', '5 nV/fA', '10 nV/fA',
+                                     '20 nV/fA', '50 nV/fA', '100 nV/fA',
+                                     '200 nV/fA', '500 nV/fA', '1 μV/pA',
+                                     '2 μV/pA', '5 μV/pA', '10 μV/pA',
+                                     '20 μV/pA', '50 μV/pA', '100 μV/pA',
+                                     '200 μV/pA', '500 μV/pA', '1 mV/nA',
+                                     '2 mV/nA', '5 mV/nA', '10 mV/nA',
+                                     '20 mV/nA', '50 mV/nA', '100 mV/nA',
+                                     '200 mV/nA', '500 mV/nA', '1 V/μA'))
         self._register('synchronous_filter', 'SYNC', bool)
-        self._register('time_constant',      'OFLT', int)
+        self._register('time_constant', 'OFLT', int,
+                       choices=codes('20 μs', '30 μs', '100 μs', '300 μs',
+                                     '1 ms', '3 ms', '10 ms', '30 ms',
+                                     '100 ms', '300 ms', '1 s', '3 s',
+                                     '10 s', '30 s', '100 s', '300 s',
+                                     '1 ks', '3 ks', '10 ks', '30 ks'))
 
     def _registerMethods(self) -> None:
         '''Register all instrument methods via ``registerMethod()``.
@@ -134,7 +157,8 @@ class QSR830(QSerialInstrument):
         self.registerMethod('auto_offset_y',  self.auto_offset_y)
         self.registerMethod('auto_offset_r',  self.auto_offset_r)
 
-    def _register(self, name: str, cmd: str, ptype: type = float) -> None:
+    def _register(self, name: str, cmd: str, ptype: type = float,
+                  **meta) -> None:
         '''Register a standard instrument property.
 
         Builds getter and setter from the SR830 command convention:
@@ -149,6 +173,8 @@ class QSR830(QSerialInstrument):
             SR830 command mnemonic (e.g. ``'FREQ'``).
         ptype : type, optional
             Value type: ``float`` (default), ``int``, or ``bool``.
+        **meta :
+            Metadata such as ``unit`` and ``choices``.
         '''
         def getter():
             if ptype is bool:
@@ -160,7 +186,7 @@ class QSR830(QSerialInstrument):
             self.transmit(f'{cmd}{value}')
 
         self.registerProperty(name, getter=getter, setter=setter,
-                              ptype=ptype)
+                              ptype=ptype, **meta)
 
     def identify(self) -> bool:
         '''Return True if the connected device identifies as an SR830.

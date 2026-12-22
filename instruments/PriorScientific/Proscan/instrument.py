@@ -254,6 +254,17 @@ class QProscan(QPollingMixin, QSerialInstrument):
         fset(self, {k: v for k, v in s.items()
                     if k not in self._VOLATILE})
 
+    #: Unit of each property that has one.
+    _UNITS: ClassVar[dict[str, str]] = {
+        'speed': '%', 'acceleration': '%',
+        'scurve': '%', 'zspeed': '%',
+        'zacceleration': '%', 'zscurve': '%',
+        'stepsize': 'µm', 'zstepsize': 'µm',
+        'xresolution': 'µm/step', 'yresolution': 'µm/step',
+        'zresolution': 'µm/step', 'upr': 'µm/rev',
+        'zupr': 'µm/rev',
+    }
+
     def _registerProperties(self) -> None:
         self._flip: bool = False
         self._mirror: bool = False
@@ -267,17 +278,20 @@ class QProscan(QPollingMixin, QSerialInstrument):
                 name,
                 getter=lambda c=cmd: self.getValue(c, int),
                 setter=lambda v, c=cmd: self.expect(f'{c},{int(v)}', '0'),
-                ptype=int)
+                ptype=int,
+                unit=self._UNITS.get(name))
         self.registerProperty(
             'stepsize',
             getter=lambda: float(self.handshake('X').split(',')[0]),
             setter=lambda v: self.expect(f'X,{float(v)},{float(v)}', '0'),
-            ptype=float)
+            ptype=float,
+            unit=self._UNITS['stepsize'])
         self.registerProperty(
             'zstepsize',
             getter=lambda: self.getValue('C', float),
             setter=lambda v: self.expect(f'C,{float(v)}', '0'),
-            ptype=float)
+            ptype=float,
+            unit=self._UNITS['zstepsize'])
         for name, axis in (('xresolution', 'X'),
                            ('yresolution', 'Y'),
                            ('zresolution', 'Z')):
@@ -285,17 +299,20 @@ class QProscan(QPollingMixin, QSerialInstrument):
                 name,
                 getter=lambda a=axis: self.getValue(f'RES,{a}', float),
                 setter=None,
-                ptype=float)
+                ptype=float,
+                unit=self._UNITS.get(name))
         self.registerProperty(
             'upr',
             getter=lambda: self.getValue('UPR', float),
             setter=lambda v: self.expect(f'UPR,{float(v)}', '0'),
-            ptype=float)
+            ptype=float,
+            unit=self._UNITS['upr'])
         self.registerProperty(
             'zupr',
             getter=lambda: self.getValue('ZUPR', float),
             setter=lambda v: self.expect(f'ZUPR,{float(v)}', '0'),
-            ptype=float)
+            ptype=float,
+            unit=self._UNITS['zupr'])
         self.registerProperty(
             'flip',
             getter=lambda: self._flip,

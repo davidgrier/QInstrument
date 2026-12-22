@@ -26,14 +26,16 @@ class QFakeProscan(QFakeInstrument, QProscan):
                 name,
                 getter=lambda n=name, d=default: self._store.get(n, d),
                 setter=lambda v, n=name: self._store.update({n: int(v)}),
-                ptype=int)
+                ptype=int,
+                unit=self._UNITS.get(name))
         for name, default in (('stepsize',   1.0),
                               ('zstepsize',  1.0)):
             self.registerProperty(
                 name,
                 getter=lambda n=name, d=default: self._store.get(n, d),
                 setter=lambda v, n=name: self._store.update({n: float(v)}),
-                ptype=float)
+                ptype=float,
+                unit=self._UNITS.get(name))
         for name, default in (('xresolution', 0.1),
                               ('yresolution', 0.1),
                               ('zresolution', 0.1)):
@@ -41,14 +43,16 @@ class QFakeProscan(QFakeInstrument, QProscan):
                 name,
                 getter=lambda n=name, d=default: self._store.get(n, d),
                 setter=None,
-                ptype=float)
+                ptype=float,
+                unit=self._UNITS.get(name))
         for name, default in (('upr',  1.0),
                               ('zupr', 1.0)):
             self.registerProperty(
                 name,
                 getter=lambda n=name, d=default: self._store.get(n, d),
                 setter=lambda v, n=name: self._store.update({n: float(v)}),
-                ptype=float)
+                ptype=float,
+                unit=self._UNITS.get(name))
         self.registerProperty(
             'flip',
             getter=lambda: self._store.get('flip', False),

@@ -1,5 +1,6 @@
 from typing import ClassVar
 import logging
+from QInstrument.lib.QAbstractInstrument import codes
 from QInstrument.lib.QSerialInstrument import QSerialInstrument
 
 
@@ -46,7 +47,8 @@ class QSR844(QSerialInstrument):
         Close-in dynamic reserve mode.
         0: high reserve, 1: normal, 2: low noise
     low_pass_slope : int
-        0: 6 dB/octave, 1: 12 dB/octave, 2: 18 dB/octave, 3: 24 dB/octave
+        0: no filter, 1: 6 dB/octave, 2: 12 dB/octave,
+        3: 18 dB/octave, 4: 24 dB/octave
     sensitivity : int
         0: 100 nVrms / -127 dBm    8:   1 mVrms /  -47 dBm
         1: 300 nVrms / -117 dBm    9:   3 mVrms /  -37 dBm
@@ -85,19 +87,36 @@ class QSR844(QSerialInstrument):
         ``super()._registerProperties()`` first.
         '''
         # Reference and Phase
-        self._register('frequency',           'FREQ', float)
+        self._register('frequency',           'FREQ', float, unit='Hz')
         self._register('harmonic',            'HARM', int)
         self._register('internal_reference',  'FMOD', bool)
-        self._register('phase',               'PHAS', float)
-        self._register('reference_impedance', 'REFZ', int)
+        self._register('phase',               'PHAS', float, unit='°')
+        self._register('reference_impedance', 'REFZ', int,
+                       choices=codes('50 Ω', '10 kΩ'))
         # Signal Input
-        self._register('input_impedance', 'INPZ', int)
-        self._register('wide_reserve',    'WRSV', int)
+        self._register('input_impedance', 'INPZ', int,
+                       choices=codes('50 Ω', '1 MΩ'))
+        self._register('wide_reserve', 'WRSV', int,
+                       choices=codes('High', 'Normal', 'Low Noise'))
         # Gain and Time Constant
-        self._register('close_reserve',  'CRSV', int)
-        self._register('low_pass_slope', 'OFSL', int)
-        self._register('sensitivity',    'SENS', int)
-        self._register('time_constant',  'OFLT', int)
+        self._register('close_reserve', 'CRSV', int,
+                       choices=codes('High', 'Normal', 'Low Noise'))
+        self._register('low_pass_slope', 'OFSL', int,
+                       choices=codes('No Filter', '6 dB/octave',
+                                     '12 dB/octave', '18 dB/octave',
+                                     '24 dB/octave'))
+        self._register('sensitivity', 'SENS', int,
+                       choices=codes('100 nVrms', '300 nVrms', '1 μVrms',
+                                     '3 μVrms', '10 μVrms', '30 μVrms',
+                                     '100 μVrms', '300 μVrms', '1 mVrms',
+                                     '3 mVrms', '10 mVrms', '30 mVrms',
+                                     '100 mVrms', '300 mVrms', '1 Vrms'))
+        self._register('time_constant', 'OFLT', int,
+                       choices=codes('100 μs', '300 μs', '1 ms', '3 ms',
+                                     '10 ms', '30 ms', '100 ms', '300 ms',
+                                     '1 s', '3 s', '10 s', '30 s', '100 s',
+                                     '300 s', '1 ks', '3 ks', '10 ks',
+                                     '30 ks'))
 
     def _registerMethods(self) -> None:
         '''Register all instrument methods via ``registerMethod()``.
@@ -114,7 +133,8 @@ class QSR844(QSerialInstrument):
         self.registerMethod('auto_offset_y',      self.auto_offset_y)
         self.registerMethod('auto_offset_r',      self.auto_offset_r)
 
-    def _register(self, name: str, cmd: str, dtype: type = float) -> None:
+    def _register(self, name: str, cmd: str, dtype: type = float,
+                  **meta) -> None:
         '''Register a standard instrument property.
 
         Builds getter and setter from the SR844 command convention:
@@ -129,6 +149,8 @@ class QSR844(QSerialInstrument):
             SR844 command mnemonic (e.g. ``'FREQ'``).
         dtype : type, optional
             Value type: ``float`` (default), ``int``, or ``bool``.
+        **meta :
+            Metadata such as ``unit`` and ``choices``.
         '''
         def getter():
             if dtype is bool:
@@ -139,7 +161,8 @@ class QSR844(QSerialInstrument):
             value = int(bool(v)) if dtype is bool else dtype(v)
             self.transmit(f'{cmd}{value}')
 
-        self.registerProperty(name, getter=getter, setter=setter, ptype=dtype)
+        self.registerProperty(name, getter=getter, setter=setter,
+                              ptype=dtype, **meta)
 
     def identify(self) -> bool:
         '''Return True if the connected device identifies as an SR844.

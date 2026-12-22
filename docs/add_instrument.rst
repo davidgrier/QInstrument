@@ -51,6 +51,7 @@ Define a ``comm`` dict with the serial parameters, call
 
 .. code-block:: python
 
+   from QInstrument.lib.QAbstractInstrument import codes
    from QInstrument.lib.QSerialInstrument import QSerialInstrument
 
 
@@ -65,6 +66,8 @@ Define a ``comm`` dict with the serial parameters, call
        voltage : float [V]
            Output voltage setpoint.
            Range: 0 – 30.
+       speed : int
+           0: slow, 1: medium, 2: fast
 
        Status (read-only)
        ------------------
@@ -80,18 +83,23 @@ Define a ``comm`` dict with the serial parameters, call
                    eol='\n')
 
        def _registerProperties(self) -> None:
-           self._register('voltage', 'VOLT')
-           self.registerProperty('current', ptype=float, setter=None,
+           self._register('voltage', 'VOLT', unit='V')
+           self._register('speed', 'RATE', int,
+                          choices=codes('Slow', 'Medium', 'Fast'))
+           self.registerProperty('current', ptype=float, unit='A',
+                                 setter=None,
                                  getter=lambda: self.getValue('IOUT?', float))
 
        def _registerMethods(self) -> None:
            self.registerMethod('reset', self.reset)
 
-       def _register(self, name: str, cmd: str, dtype: type = float) -> None:
+       def _register(self, name: str, cmd: str, dtype: type = float,
+                     **meta) -> None:
            '''Register a standard CMD? / CMDvalue property.'''
            def getter(): return self.getValue(f'{cmd}?', dtype)
            def setter(v): return self.transmit(f'{cmd}{dtype(v)}')
-           self.registerProperty(name, getter=getter, setter=setter, ptype=dtype)
+           self.registerProperty(name, getter=getter, setter=setter,
+                                 ptype=dtype, **meta)
 
        def identify(self) -> bool:
            '''Return True if the device identifies as a Model 1000.
@@ -118,6 +126,11 @@ Define a ``comm`` dict with the serial parameters, call
 - The ``_register()`` helper is the standard pattern for
   ``CMD?`` / ``CMDvalue`` properties.  Copy it verbatim; only the
   details differ from instrument to instrument.
+- ``unit`` is shown after the value.  ``choices`` lists the valid values of
+  a property that has only a few.  Many instruments use codes for them, and
+  :func:`~QInstrument.lib.QAbstractInstrument.codes` gives each code its
+  label: the tree shows a drop-down of the labels, and ``get`` and ``set``
+  use the code.
 - Non-standard properties (``current`` above, which queries ``IOUT?``
   but cannot be set) use :meth:`~QInstrument.lib.QAbstractInstrument.QAbstractInstrument.registerProperty`
   directly with ``setter=None``.

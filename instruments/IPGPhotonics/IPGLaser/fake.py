@@ -29,7 +29,7 @@ class QFakeIPGLaser(QFakeInstrument, QIPGLaser):
     def _registerProperties(self) -> None:
         self._minimum_current = 10.
         self.registerProperty(
-            'current', ptype=float,
+            'current', ptype=float, unit='%',
             getter=lambda: self._store.get('current', 0.),
             setter=lambda v: self._store.__setitem__(
                 'current',
@@ -37,7 +37,7 @@ class QFakeIPGLaser(QFakeInstrument, QIPGLaser):
             minimum=0., maximum=100.,
             debounce=500)
         self.registerProperty(
-            'maximum_current', ptype=float,
+            'maximum_current', ptype=float, unit='%',
             getter=lambda: self._store.get('maximum_current', 100.),
             setter=lambda v: self._store.__setitem__(
                 'maximum_current', float(v)),
@@ -51,7 +51,7 @@ class QFakeIPGLaser(QFakeInstrument, QIPGLaser):
             getter=lambda: self._store.get('emission', False),
             setter=lambda v: self._store.__setitem__('emission', bool(v)))
         self.registerProperty(
-            'power', ptype=float, setter=None,
+            'power', ptype=float, unit='W', setter=None,
             getter=lambda: self._store.get('power', 0.))
         self.registerProperty(
             'power_supply', ptype=bool, setter=None,
@@ -63,13 +63,13 @@ class QFakeIPGLaser(QFakeInstrument, QIPGLaser):
             'fault', ptype=bool, setter=None,
             getter=lambda: self._store.get('fault', False))
         self.registerProperty(
-            'minimum_current', ptype=float, setter=None,
+            'minimum_current', ptype=float, unit='%', setter=None,
             getter=lambda: self._minimum_current)
         self.registerProperty(
             'firmware', ptype=str, setter=None,
             getter=lambda: self._store.get('firmware', 'Fake IPG v1.0'))
         self.registerProperty(
-            'temperature', ptype=float, setter=None,
+            'temperature', ptype=float, unit='°C', setter=None,
             getter=lambda: self._store.get('temperature', 25.))
         self.identification = 'Fake IPG Fiber Laser'
 

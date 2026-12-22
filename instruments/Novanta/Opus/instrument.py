@@ -90,21 +90,21 @@ class QOpus(QSerialInstrument):
         self._power: float = 0.
         register = self.registerProperty
         # The laser reports its output, which follows a change slowly.
-        register('power', ptype=float, readback=False,
+        register('power', ptype=float, unit='mW', readback=False,
                  getter=self._getPower,
                  setter=self._setPower,
                  minimum=self.MINIMUM_POWER,
                  maximum=self.MAXIMUM_POWER)
-        register('maximum_power', ptype=float,
+        register('maximum_power', ptype=float, unit='mW',
                  getter=lambda: self._maximum_power,
                  setter=self._setMaximumPower,
                  minimum=self.MINIMUM_POWER,
                  maximum=self.MAXIMUM_POWER)
-        register('wavelength', ptype=float, setter=None,
+        register('wavelength', ptype=float, unit='nm', setter=None,
                  getter=lambda: self.WAVELENGTH)
-        register('minimum_power', ptype=float, setter=None,
+        register('minimum_power', ptype=float, unit='mW', setter=None,
                  getter=lambda: self.MINIMUM_POWER)
-        register('current', ptype=float, readback=False,
+        register('current', ptype=float, unit='%', readback=False,
                  getter=self._getCurrent,
                  setter=lambda v: self.handshake(f'CURRENT={float(v)}'))
         register('emission', ptype=bool, readback=False,
@@ -113,9 +113,9 @@ class QOpus(QSerialInstrument):
         register('status', ptype=bool, setter=None,
                  getter=self._getStatus)
         register('version', ptype=str, setter=None, getter=self.version)
-        register('laser_temperature', ptype=float, setter=None,
+        register('laser_temperature', ptype=float, unit='°C', setter=None,
                  getter=lambda: self._parseTemp('LASTEMP?'))
-        register('psu_temperature', ptype=float, setter=None,
+        register('psu_temperature', ptype=float, unit='°C', setter=None,
                  getter=lambda: self._parseTemp('PSUTEMP?'))
 
     def identify(self) -> bool:

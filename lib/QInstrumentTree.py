@@ -183,8 +183,10 @@ class QInstrumentTree(ParameterTree):
         Calls :meth:`_resolveFields` to determine which properties and
         methods to display, then creates typed parameters for each.
         Metadata ``minimum``/``maximum`` are mapped to parameter limits;
-        ``step`` is forwarded directly.  Read-only properties are rendered
-        non-editable.  Methods become ``action`` parameters (buttons).
+        ``step`` is forwarded directly, ``unit`` is shown after the value,
+        and a property that has ``choices`` is a drop-down.  Read-only
+        properties are rendered non-editable.  Methods become ``action``
+        parameters (buttons).
         The root group is labelled with the instrument class name.
         '''
         self._resolveFields()
@@ -200,6 +202,15 @@ class QInstrumentTree(ParameterTree):
 
             kw: dict = dict(name=name, type=pg_type, value=value,
                             readonly=readonly)
+            if 'choices' in meta:
+                kw.update(type='list', limits=meta['choices'])
+                del kw['value']         # the first choice
+                children.append(kw)
+                continue
+            if pg_type == 'float':
+                kw['decimals'] = 10     # 1000 Hz, not 1e+03 Hz
+            if 'unit' in meta:
+                kw['suffix'] = meta['unit']
             if not readonly and pg_type in ('float', 'int'):
                 if 'minimum' in meta and 'maximum' in meta:
                     kw['limits'] = (meta['minimum'], meta['maximum'])
@@ -399,11 +410,28 @@ class QInstrumentTree(ParameterTree):
             return
         self._updating = True
         try:
+            self._allowChoice(name, value)
             self._params[name].setValue(value)
         except Exception:
             logger.debug(f'Could not update tree for {name!r} = {value!r}')
         finally:
             self._updating = False
+
+    def _allowChoice(self, name: str, value) -> None:
+        '''Add *value* to the choices of *name* if it is not one of them.
+
+        The drop-down would show its first choice instead.
+        '''
+        param = self._params[name]
+        if param.type() != 'list' or value is None:
+            return
+        choices = param.opts['limits']
+        if not isinstance(choices, dict):
+            choices = {str(choice): choice for choice in choices}
+        if value not in choices.values():
+            logger.warning(f'{name} is {value!r}, which is not one of '
+                           f'its choices')
+            param.setLimits(choices | {str(value): value})
 
     @classmethod
     def example(cls) -> None:

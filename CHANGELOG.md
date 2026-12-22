@@ -7,6 +7,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- A property may have a `unit`, which the tree shows, and `choices`, its valid values: a list, or a dict that gives the code for each label.  The tree shows the choices as a drop-down, and `get()` and `set()` use the code as before.  `codes()` labels codes that count from 0.  The instruments have them, so the time constant of an SR830 is `10 ms` in the tree and no longer `6`.
+
 ### Changed
 
 - `QAbstractInstrument.properties` is a dictionary that gives a `PropertySpec` (type, range, setter and so on) for each name, as in QVideo, and no longer a list of names.  Iterating and `name in properties` work as before; use `list(instrument.properties)` for a list.  `propertyMeta()` is unchanged.
@@ -15,6 +19,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- Documentation of `low_pass_slope` of the SR844 (0 is no filter) and of the powers of the PDUS210 (mW, not W), and two labels in the widget of the SR844.
+- Trees show 1000 Hz and not 1e+03 Hz.
 - Widgets and trees wrote to the instrument in the interface thread, so the window froze until the instrument answered.
 - The interface thread and the worker thread could use the serial port at the same time and mix up their replies, for example when the Proscan stage was moved while its position was polled.  Each exchange now runs in the thread of the instrument.
 - Controls showed the value that was asked for when the instrument had rounded or limited it.

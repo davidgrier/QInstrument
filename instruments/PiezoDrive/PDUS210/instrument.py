@@ -29,9 +29,9 @@ class QPDUS210(QSerialInstrument):
         Minimum allowed drive frequency.
     targetPhase : int [degrees]
         Target phase between voltage and current.
-    maxLoadPower : int [W]
+    maxLoadPower : int [mW]
         Maximum load power limit.
-    targetPower : int [W]
+    targetPower : int [mW]
         Target drive power.
     targetCurrent : int [mA]
         Target drive current.
@@ -64,9 +64,9 @@ class QPDUS210(QSerialInstrument):
         Measured phase between voltage and current.
     impedance : int [Ω]
         Measured load impedance.
-    loadPower : int [W]
+    loadPower : int [mW]
         Measured load power.
-    amplifierPower : int [W]
+    amplifierPower : int [mW]
         Measured total amplifier power.
     current : int [mA]
         Measured drive current.
@@ -81,6 +81,17 @@ class QPDUS210(QSerialInstrument):
                 flowControl=QSerialInstrument.FlowControl.NoFlowControl,
                 timeout=1000,
                 eol='\r')
+
+    #: Unit of each property that has one.
+    _UNITS: ClassVar[dict[str, str]] = {
+        'frequency': 'Hz', 'maxFrequency': 'Hz',
+        'minFrequency': 'Hz', 'targetPhase': '°',
+        'maxLoadPower': 'mW', 'targetPower': 'mW',
+        'targetCurrent': 'mA', 'phase': '°',
+        'impedance': 'Ω', 'loadPower': 'mW',
+        'amplifierPower': 'mW', 'current': 'mA',
+        'temperature': '°C',
+    }
 
     def _registerProperties(self) -> None:
         for name, cmd, dtype in (
@@ -97,7 +108,8 @@ class QPDUS210(QSerialInstrument):
                 getter=lambda c=cmd, t=dtype: self.getValue(f'get{c}', t),
                 setter=lambda v, c=cmd, t=dtype: (
                     self.transmit(f'set{c}{t(v)}')),
-                ptype=dtype)
+                ptype=dtype,
+                unit=self._UNITS.get(name))
         for name, gcmd, scmd in (
                 ('phaseGain',   'PHASEGAIN',   'GAINPHASE'),
                 ('powerGain',   'POWERGAIN',   'GAINPOWER'),
@@ -106,7 +118,8 @@ class QPDUS210(QSerialInstrument):
                 name,
                 getter=lambda g=gcmd: self.getValue(f'get{g}', int),
                 setter=lambda v, s=scmd: self.transmit(f'set{s}{int(v)}'),
-                ptype=int)
+                ptype=int,
+                unit=self._UNITS.get(name))
         for name, pstr in (
                 ('phaseTracking',     'PHASE'),
                 ('powerTracking',     'POWER'),
@@ -129,7 +142,8 @@ class QPDUS210(QSerialInstrument):
                 name,
                 getter=lambda c=cmd, t=dtype: self.getValue(f'read{c}', t),
                 setter=None,
-                ptype=dtype)
+                ptype=dtype,
+                unit=self._UNITS.get(name))
 
     def identify(self) -> bool:
         '''Return True if the controller responds to DISABLE with FALSE.

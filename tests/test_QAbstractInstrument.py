@@ -1,6 +1,6 @@
 import logging
 import pytest
-from lib.QAbstractInstrument import QAbstractInstrument
+from lib.QAbstractInstrument import QAbstractInstrument, codes
 
 
 class SimpleInstrument(QAbstractInstrument):
@@ -242,3 +242,10 @@ class TestProperties:
         inst.registerProperty('power', minimum=0., units='mW')
         assert inst.propertyMeta('power') == {
             'ptype': float, 'readonly': False, 'minimum': 0., 'units': 'mW'}
+
+    def test_choices_and_unit(self, inst):
+        inst.registerProperty('gain', ptype=int, unit='dB',
+                              choices=codes('High', 'Low'))
+        assert inst.properties['gain'].unit == 'dB'
+        assert inst.properties['gain'].choices == {'High': 0, 'Low': 1}
+        assert inst.propertyMeta('gain')['choices']['Low'] == 1

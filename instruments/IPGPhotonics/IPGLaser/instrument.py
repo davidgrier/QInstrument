@@ -156,12 +156,12 @@ class QIPGLaser(QSerialInstrument):
         '''
         self._minimum_current = getattr(self, '_minimum_current', 0.)
         self._maximum_current = getattr(self, '_maximum_current', 100.)
-        self.registerProperty('current', ptype=float,
+        self.registerProperty('current', ptype=float, unit='%',
                               getter=lambda: float(self._command('RCS')),
                               setter=self._setCurrent,
                               minimum=0., maximum=100.,
                               debounce=500)
-        self.registerProperty('maximum_current', ptype=float,
+        self.registerProperty('maximum_current', ptype=float, unit='%',
                               getter=lambda: self._maximum_current,
                               setter=self._setMaximumCurrent,
                               minimum=0., maximum=100.)
@@ -171,7 +171,7 @@ class QIPGLaser(QSerialInstrument):
         self.registerProperty('emission', ptype=bool,
                               getter=lambda: self._flagSet('EMX'),
                               setter=self._setEmission)
-        self.registerProperty('power', ptype=float, setter=None,
+        self.registerProperty('power', ptype=float, unit='W', setter=None,
                               getter=self._getPower)
         self.registerProperty('power_supply', ptype=bool, setter=None,
                               getter=lambda: not self._flagSet('PWR'))
@@ -179,11 +179,13 @@ class QIPGLaser(QSerialInstrument):
                               getter=lambda: self._flagSet('KEY'))
         self.registerProperty('fault', ptype=bool, setter=None,
                               getter=lambda: self._flagSet('ERR'))
-        self.registerProperty('minimum_current', ptype=float, setter=None,
+        self.registerProperty('minimum_current', ptype=float, unit='%',
+                              setter=None,
                               getter=lambda: self._minimum_current)
         self.registerProperty('firmware', ptype=str, setter=None,
                               getter=lambda: self._command('RFV'))
-        self.registerProperty('temperature', ptype=float, setter=None,
+        self.registerProperty('temperature', ptype=float, unit='°C',
+                              setter=None,
                               getter=lambda: float(self._command('RCT')))
 
     def identify(self) -> bool:

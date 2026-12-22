@@ -12,6 +12,7 @@ for.  Nothing here needs hardware.
 import importlib
 
 import pytest
+from qtpy import QtWidgets
 
 from QInstrument.QInstrumentRack import QInstrumentRack
 
@@ -77,6 +78,31 @@ class TestFake:
         applied = fake.settings
         fake.settings = applied
         assert fake.settings == applied
+
+
+class TestDescription:
+    '''The fake, the widget and the instrument say the same.'''
+
+    def test_the_fake_has_the_units_and_choices(self, package, fake):
+        real = load(package, 'instrument')()
+        for name, spec in real.properties.items():
+            assert fake.properties[name].unit == spec.unit, name
+            assert fake.properties[name].choices == spec.choices, name
+
+    def test_the_drop_downs_have_the_choices(self, package, fake, qtbot):
+        '''The index of a label in the ``.ui`` file is the code.
+
+        Spaces align the labels of some of them.
+        '''
+        widget = load(package, 'widget')(device=fake)
+        qtbot.addWidget(widget)
+        for name in widget.properties:
+            box = widget.findChild(QtWidgets.QComboBox, name)
+            if box is None:
+                continue
+            shown = {box.itemText(i).strip(): i
+                     for i in range(box.count())}
+            assert shown == fake.properties[name].choices, name
 
 
 class TestWidget:

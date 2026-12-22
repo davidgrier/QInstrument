@@ -2,6 +2,7 @@ from typing import ClassVar
 import logging
 import numpy as np
 from numpy.typing import ArrayLike
+from QInstrument.lib.QAbstractInstrument import codes
 from QInstrument.lib.QSerialInstrument import QSerialInstrument
 
 
@@ -116,32 +117,42 @@ class QDS345(QSerialInstrument):
         self._muted: bool = False
         self._saved_amplitude: float
         register = self.registerProperty
-        register('amplitude',
+        register('amplitude', unit='Vpp',
                  getter=lambda: float(self.handshake('AMPL?')[:-4]),
                  setter=lambda v: self.transmit(f'AMPL {float(v)}VP'))
         register('mute', ptype=bool,
                  getter=lambda: self._muted,
                  setter=self._setMute)
-        self._register('frequency',              'FREQ')
-        self._register('offset',                 'OFFS')
-        self._register('phase',                  'PHSE')
-        self._register('sampling_frequency',     'FSMP')
-        self._register('waveform',               'FUNC', int)
+        self._register('frequency',              'FREQ', unit='Hz')
+        self._register('offset',                 'OFFS', unit='V')
+        self._register('phase',                  'PHSE', unit='°')
+        self._register('sampling_frequency',     'FSMP', unit='Hz')
+        self._register('waveform', 'FUNC', int,
+                       choices=codes('Sine', 'Square', 'Triangle', 'Ramp',
+                                     'Noise', 'Arbitrary'))
         self._register('invert',                 'INVT', bool)
         self._register('modulation',             'MENA', bool)
-        self._register('modulation_type',        'MTYP', int)
-        self._register('modulation_waveform',    'MDWF', int)
-        self._register('modulation_rate',        'RATE')
+        self._register('modulation_type', 'MTYP', int,
+                       choices=codes('Linear Sweep', 'Logarithmic Sweep',
+                                     'Amplitude', 'Frequency', 'Phase',
+                                     'Burst'))
+        self._register('modulation_waveform', 'MDWF', int,
+                       choices=codes('Single Sweep', 'Ramp', 'Triangle',
+                                     'Sine', 'Square', 'Arbitrary', 'None'))
+        self._register('modulation_rate',        'RATE', unit='Hz')
         self._register('burst_count',            'BCNT', int)
-        self._register('am_depth',               'DPTH', int)
-        self._register('fm_span',                'FDEV')
-        self._register('pm_span',                'PDEV')
-        self._register('sweep_span',             'SPAN')
-        self._register('sweep_center_frequency', 'SPCF')
-        self._register('sweep_start_frequency',  'STFR')
-        self._register('sweep_stop_frequency',   'SPFR')
-        self._register('trigger_rate',           'TRAT')
-        self._register('trigger_source',         'TSRC', int)
+        self._register('am_depth',               'DPTH', int, unit='%')
+        self._register('fm_span',                'FDEV', unit='Hz')
+        self._register('pm_span',                'PDEV', unit='°')
+        self._register('sweep_span',             'SPAN', unit='Hz')
+        self._register('sweep_center_frequency', 'SPCF', unit='Hz')
+        self._register('sweep_start_frequency',  'STFR', unit='Hz')
+        self._register('sweep_stop_frequency',   'SPFR', unit='Hz')
+        self._register('trigger_rate',           'TRAT', unit='Hz')
+        self._register('trigger_source', 'TSRC', int,
+                       choices=codes('Single', 'Internal Rate',
+                                     'External Rising Edge',
+                                     'External Falling Edge', 'Line'))
 
     def _registerMethods(self) -> None:
         '''Register all instrument methods via ``registerMethod()``.
@@ -152,7 +163,8 @@ class QDS345(QSerialInstrument):
         self.registerMethod('reset', self.reset)
         self.registerMethod('trigger', self.trigger)
 
-    def _register(self, name: str, cmd: str, dtype: type = float) -> None:
+    def _register(self, name: str, cmd: str, dtype: type = float,
+                  **meta) -> None:
         '''Register a standard instrument property.
 
         Builds getter and setter from the DS345 command convention:
@@ -167,6 +179,8 @@ class QDS345(QSerialInstrument):
             DS345 command mnemonic (e.g. ``'FREQ'``).
         dtype : type, optional
             Value type: ``float`` (default), ``int``, or ``bool``.
+        **meta :
+            Metadata such as ``unit`` and ``choices``.
         '''
         def getter():
             if dtype is bool:
@@ -177,7 +191,8 @@ class QDS345(QSerialInstrument):
             value = int(bool(v)) if dtype is bool else dtype(v)
             self.transmit(f'{cmd}{value}')
 
-        self.registerProperty(name, getter=getter, setter=setter, ptype=dtype)
+        self.registerProperty(name, getter=getter, setter=setter,
+                              ptype=dtype, **meta)
 
     def identify(self) -> bool:
         '''Return True if the connected device identifies as a DS345.
