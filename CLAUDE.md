@@ -229,6 +229,7 @@ Add type hints to all new and migrated instrument code. Use `str | None` union s
 ## Testing
 
 - Tests use `pytest` and `pytest-qt`; instrument tests mix in `tests/instrument_contract.py` and run against the fake.  Tests never need hardware.
+- `tests/test_property_contract.py` checks what an instrument has in common with a camera of QVideo (`~/python/STANDARDS.md`, "Properties of cameras and instruments"). From the marked line on the file is the same in both projects: change both.
 - Tests import Qt through `qtpy`.
 - A new instrument's package goes in the `packages` list of `pyproject.toml`; `tests/test_packaging.py` fails if it does not.
 
