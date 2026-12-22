@@ -1,5 +1,6 @@
 import logging
 from concurrent.futures import Future, wait
+from dataclasses import dataclass, field
 from functools import partial
 from qtpy import QtCore
 from typing import Any, Callable
@@ -9,6 +10,60 @@ logger = logging.getLogger(__name__)
 
 # sentinel: auto-generate getter/setter from the _name convention
 _AUTO: Any = object()
+
+
+@dataclass
+class PropertySpec:
+    '''What an instrument says about one of its properties.
+
+    Made by :meth:`QAbstractInstrument.registerProperty` and kept in
+    :attr:`QAbstractInstrument.properties`.  The attributes have the names
+    that they have in the ``PropertySpec`` of QVideo, so that one program
+    can describe instruments and cameras.
+
+    Read and write a property with :meth:`QAbstractInstrument.get` and
+    :meth:`QAbstractInstrument.set`, which use the thread of the
+    instrument, and not with :attr:`getter` and :attr:`setter`.
+
+    Attributes
+    ----------
+    getter : callable
+        Reads the value.
+    setter : callable or None
+        Applies a value; ``None`` for a property that is read-only.
+    ptype : type
+        The Python type of the value.
+    minimum, maximum, step : float or None
+        Describe a number.
+    debounce : int or None
+        Milliseconds that a widget waits after the last change.
+    readback : bool
+        ``False`` if the getter does not tell what the setter has set.
+    extra : dict
+        Any other metadata, by name.
+    '''
+
+    getter: Callable[[], Any]
+    setter: Callable[[Any], Any] | None
+    ptype: type = float
+    minimum: float | None = None
+    maximum: float | None = None
+    step: float | None = None
+    debounce: int | None = None
+    readback: bool = True
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def meta(self) -> dict[str, Any]:
+        '''The metadata that were given, by name.'''
+        given = {key: getattr(self, key) for key in _META
+                 if getattr(self, key) is not None}
+        if not self.readback:
+            given['readback'] = False
+        return given | self.extra
+
+
+_META = ('minimum', 'maximum', 'step', 'debounce')
 
 
 class QAbstractInstrument(QtCore.QObject):
@@ -49,7 +104,7 @@ class QAbstractInstrument(QtCore.QObject):
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
         self.mutex = QtCore.QMutex()
-        self._properties = {}
+        self._properties: dict[str, PropertySpec] = {}
         self._methods = {}
         self._waiting: dict[str, int] = {}  # calls of set() in the queue
         self._call.connect(self._run)
@@ -132,7 +187,7 @@ class QAbstractInstrument(QtCore.QObject):
 
     def registerProperty(self,
                          name: str,
-                         getter: Callable | None = _AUTO,
+                         getter: Callable = _AUTO,
                          setter: Callable | None = _AUTO,
                          ptype: type = float, **meta) -> None:
         '''Register a named instrument property.
@@ -160,7 +215,7 @@ class QAbstractInstrument(QtCore.QObject):
             and stored as metadata for UI generators.
             Default: ``float``.
         **meta :
-            Arbitrary metadata stored alongside the property
+            Metadata stored in the :class:`PropertySpec`
             (e.g. ``minimum``, ``maximum``, ``step``).
             ``readback=False`` tells :meth:`set` not to read the property
             back, for a getter that measures something other than what the
@@ -172,8 +227,10 @@ class QAbstractInstrument(QtCore.QObject):
         if setter is _AUTO:
             def _setter(v): return setattr(self, f'_{name}', ptype(v))
             setter = _setter
-        self._properties[name] = dict(
-            getter=getter, setter=setter, ptype=ptype, **meta)
+        known = {key: meta.pop(key) for key in (*_META, 'readback')
+                 if key in meta}
+        self._properties[name] = PropertySpec(
+            getter, setter, ptype, **known, extra=meta)
 
     def registerMethod(self,
                        name: str,
@@ -192,9 +249,15 @@ class QAbstractInstrument(QtCore.QObject):
         self._methods[name] = method
 
     @property
-    def properties(self) -> list[str]:
-        '''Names of all registered instrument properties.'''
-        return list(self._properties.keys())
+    def properties(self) -> dict[str, PropertySpec]:
+        '''The registered properties: a :class:`PropertySpec` for each name.
+
+        ``'speed' in instrument.properties`` and
+        ``instrument.properties['speed'].maximum`` tell what the
+        instrument has; iterating gives the names, in the order in which
+        they were registered.
+        '''
+        return dict(self._properties)
 
     @property
     def settings(self) -> Settings:
@@ -223,9 +286,9 @@ class QAbstractInstrument(QtCore.QObject):
         with QtCore.QMutexLocker(self.mutex):
             props = list(self._properties.items())
         return {
-            name: info['getter']()
+            name: info.getter()
             for name, info in props
-            if info['setter'] is not None
+            if info.setter is not None
         }
 
     @settings.setter
@@ -234,7 +297,7 @@ class QAbstractInstrument(QtCore.QObject):
 
     def _writeSettings(self, settings: Settings) -> None:
         with QtCore.QMutexLocker(self.mutex):
-            calls = [(self._properties[k]['setter'], v)
+            calls = [(self._properties[k].setter, v)
                      for k, v in settings.items()
                      if k in self._properties]
         for setter, value in calls:
@@ -273,7 +336,7 @@ class QAbstractInstrument(QtCore.QObject):
             if key not in self._properties:
                 logger.error(f'Unknown property: {key}')
                 return None
-            getter = self._properties[key]['getter']
+            getter = self._properties[key].getter
         value = getter()
         self._announce(key, value)
         return value
@@ -323,14 +386,12 @@ class QAbstractInstrument(QtCore.QObject):
                 logger.error(f'Unknown property: {key}')
                 return
             spec = self._properties[key]
-            getter, setter = spec['getter'], spec['setter']
-            readback = spec.get('readback', True)
-        if setter is None:
+        if spec.setter is None:
             logger.warning(f'Property {key!r} is read-only')
             return
         logger.debug(f'Setting {key}: {value}')
-        setter(value)
-        actual = getter() if readback else None
+        spec.setter(value)
+        actual = spec.getter() if spec.readback else None
         self._announce(key, value if actual is None else actual)
 
     def propertyMeta(self, name: str) -> dict:
@@ -353,10 +414,9 @@ class QAbstractInstrument(QtCore.QObject):
         with QtCore.QMutexLocker(self.mutex):
             if name not in self._properties:
                 return {}
-            info = self._properties[name].copy()
-        info.pop('getter', None)
-        info['readonly'] = info.pop('setter', None) is None
-        return info
+            spec = self._properties[name]
+        return dict(ptype=spec.ptype, readonly=spec.setter is None,
+                    **spec.meta)
 
     @QtCore.Slot(str)
     def execute(self, key: str) -> None:
@@ -384,4 +444,4 @@ class QAbstractInstrument(QtCore.QObject):
         method()
 
 
-__all__ = ['QAbstractInstrument']
+__all__ = ['PropertySpec', 'QAbstractInstrument']

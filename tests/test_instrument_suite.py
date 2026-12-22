@@ -50,13 +50,13 @@ class TestFake:
     def test_every_getter_runs(self, fake):
         '''A getter may return ``None`` (no limit is active), not raise.'''
         for name in fake.properties:
-            fake._properties[name]['getter']()
+            fake.properties[name].getter()
 
     def test_a_property_keeps_the_value_it_is_given(self, fake):
         '''Writing back what was read changes nothing and raises nothing.'''
         changed = []
         for name in fake.properties:
-            if fake._properties[name]['setter'] is None:
+            if fake.properties[name].setter is None:
                 continue
             before = fake.get(name)
             meta = fake.propertyMeta(name)

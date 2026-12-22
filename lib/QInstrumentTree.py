@@ -156,7 +156,7 @@ class QInstrumentTree(ParameterTree):
             self._visibleMethods = list(all_methods)
             return
 
-        known = set(all_props + all_methods)
+        known = {*all_props, *all_methods}
         unknown = [n for n in self._fields if n not in known]
         if unknown:
             logger.warning(

@@ -211,3 +211,34 @@ class TestPropertyMeta:
         assert inst.propertyMeta('power')['debounce'] == 500
 
 
+# ---------------------------------------------------------------------------
+# properties and PropertySpec
+# ---------------------------------------------------------------------------
+
+class TestProperties:
+
+    def test_properties_describes_each_property(self, inst):
+        inst.registerProperty('power', minimum=0., maximum=5., units='mW')
+        inst.registerProperty('model', getter=lambda: 'X', setter=None,
+                              ptype=str)
+        assert list(inst.properties) == ['power', 'model']
+        power = inst.properties['power']
+        assert (power.ptype, power.minimum, power.maximum) == (float, 0., 5.)
+        assert power.step is None
+        assert power.extra == {'units': 'mW'}
+        assert inst.properties['model'].setter is None
+
+    def test_changing_the_dictionary_does_not_unregister(self, inst):
+        inst.registerProperty('power')
+        inst.properties.clear()
+        assert 'power' in inst.properties
+
+    def test_a_changed_range_is_kept(self, inst):
+        inst.registerProperty('power', maximum=5.)
+        inst.properties['power'].maximum = 3.
+        assert inst.propertyMeta('power')['maximum'] == 3.
+
+    def test_propertyMeta_has_only_what_was_given(self, inst):
+        inst.registerProperty('power', minimum=0., units='mW')
+        assert inst.propertyMeta('power') == {
+            'ptype': float, 'readonly': False, 'minimum': 0., 'units': 'mW'}

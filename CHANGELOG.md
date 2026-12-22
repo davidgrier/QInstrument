@@ -9,6 +9,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- `QAbstractInstrument.properties` is a dictionary that gives a `PropertySpec` (type, range, setter and so on) for each name, as in QVideo, and no longer a list of names.  Iterating and `name in properties` work as before; use `list(instrument.properties)` for a list.  `propertyMeta()` is unchanged.
 - `QAbstractInstrument.set()` reads the property back, and `propertyValue` (and `QInstrumentWidget.propertyChanged`) carries the value that the instrument has, not the value that was asked for.  This costs one query for each `set()`; a property whose getter measures something else than its setter sets is registered with `readback=False` (`power`, `current` and `emission` of `QOpus`).
 - `set()` and `execute()` return at once when the instrument lives in a worker thread and the caller does not; `get()` and `settings` wait for the answer.  `flush()` waits until every request is done.  Nothing changes for an instrument in the main thread, as in a script.
 

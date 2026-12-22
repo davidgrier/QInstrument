@@ -116,7 +116,7 @@ class TestAutoRegister:
     def test_no_auto_call_without_register_method(self, qtbot):
         # QFakeInstrument with no _registerProperties should not raise
         f = QFakeInstrument()
-        assert f.properties == []
+        assert f.properties == {}
 
 
 # ---------------------------------------------------------------------------
