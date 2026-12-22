@@ -183,8 +183,6 @@ class QDS345(QSerialInstrument):
             Metadata such as ``unit`` and ``choices``.
         '''
         def getter():
-            if dtype is bool:
-                return bool(self.getValue(f'{cmd}?', int))
             return self.getValue(f'{cmd}?', dtype)
 
         def setter(v) -> None:

@@ -119,3 +119,11 @@ class TestToggle:
         sent = self._capture(pdus210)
         QPDUS210._toggle(pdus210, 'WRAP', False)
         assert sent == ['disWRAP']
+
+
+@pytest.mark.parametrize('answer, value', [
+    ('TRUE', True), ('FALSE', False), ('', None)])
+def test_a_switch_that_does_not_answer_has_no_value(qtbot, answer, value):
+    pdus210 = QPDUS210()
+    pdus210.handshake = lambda data: answer
+    assert pdus210.properties['enabled'].getter() is value

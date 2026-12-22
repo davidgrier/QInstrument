@@ -177,8 +177,6 @@ class QSR830(QSerialInstrument):
             Metadata such as ``unit`` and ``choices``.
         '''
         def getter():
-            if ptype is bool:
-                return bool(self.getValue(f'{cmd}?', int))
             return self.getValue(f'{cmd}?', ptype)
 
         def setter(v) -> None:

@@ -257,7 +257,8 @@ class QSerialInstrument(QAbstractInstrument):
             Command string that elicits a single-value response.
         dtype : type, optional
             Converts the response string to the desired type.
-            Default: ``float``.
+            Default: ``float``.  ``bool`` expects a number, usually
+            ``0`` or ``1``.
 
         Returns
         -------
@@ -266,7 +267,8 @@ class QSerialInstrument(QAbstractInstrument):
         '''
         response = self.handshake(query)
         try:
-            value = dtype(response)
+            value = (bool(int(response)) if dtype is bool
+                     else dtype(response))
         except (ValueError, TypeError):
             value = None
         return value

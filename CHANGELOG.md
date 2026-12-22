@@ -14,6 +14,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- An instrument that is closed is left alone, as a camera is in QVideo: `get()` returns `None`, and `set()` and `execute()` log one warning.  They used to try, which logged a warning for each command, raised an error in some instruments, and announced a value that was never sent.
+- Assigning `settings` uses `set()` for each value, so that open windows follow, and an unknown name is logged.
+- `getValue(query, bool)` reads `0` and `1`; `'0'` was `True`.
 - `QPDUS210.state()`, which reads the status block of the amplifier, is now `status()`, as for the IPG laser, to make room for the `state()` of every instrument.
 - `QAbstractInstrument.properties` is a dictionary that gives a `PropertySpec` (type, range, setter and so on) for each name, as in QVideo, and no longer a list of names.  Iterating and `name in properties` work as before; use `list(instrument.properties)` for a list.  `propertyMeta()` is unchanged.
 - `QAbstractInstrument.set()` reads the property back, and `propertyValue` (and `QInstrumentWidget.propertyChanged`) carries the value that the instrument has, not the value that was asked for.  This costs one query for each `set()`; a property whose getter measures something else than its setter sets is registered with `readback=False` (`power`, `current` and `emission` of `QOpus`).
@@ -22,6 +25,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Fixed
 
 - A tree that was closed after its instrument replaced the saved settings with empty values.  `settings` leaves out what cannot be read, and is empty for an instrument that is closed.
+- A switch of a DS345, SR830, SR844 or PDUS210 that did not answer read as `False`.  It has no value now, and is left out of `settings`.
 - Documentation of `low_pass_slope` of the SR844 (0 is no filter) and of the powers of the PDUS210 (mW, not W), and two labels in the widget of the SR844.
 - Trees show 1000 Hz and not 1e+03 Hz.
 - Widgets and trees wrote to the instrument in the interface thread, so the window froze until the instrument answered.

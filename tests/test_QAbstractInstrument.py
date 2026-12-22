@@ -160,6 +160,14 @@ class TestSettings:
         inst.registerProperty('a', getter=lambda: 1.0, setter=lambda v: None)
         inst.settings = {'a': 1.0, 'bogus': 99.0}  # must not raise
 
+    def test_assigning_settings_announces_the_values(self, inst, qtbot):
+        level = [0.]
+        inst.registerProperty('a', getter=lambda: level[0],
+                              setter=lambda v: level.insert(0, min(v, 5.)))
+        with qtbot.waitSignal(inst.propertyValue) as announced:
+            inst.settings = {'a': 9.}
+        assert announced.args == ['a', 5.]
+
 
 # ---------------------------------------------------------------------------
 # state
@@ -193,6 +201,21 @@ class TestState:
         lamp.isOpen = lambda: False
         assert lamp.state() == {}
         assert lamp.settings == {}
+
+    def test_a_closed_instrument_is_left_alone(self, inst, qtbot, caplog):
+        calls = []
+        inst.registerProperty('a', getter=lambda: calls.append('get'),
+                              setter=lambda v: calls.append('set'))
+        inst.registerMethod('reset', lambda: calls.append('reset'))
+        inst.isOpen = lambda: False
+        with qtbot.assertNotEmitted(inst.propertyValue):
+            assert inst.get('a') is None
+            inst.set('a', 1.)
+            inst.settings = {'a': 1.}
+            inst.execute('reset')
+        assert calls == []
+        assert 'a was not set' in caplog.text
+        assert 'reset was not run' in caplog.text
 
 # ---------------------------------------------------------------------------
 # registerMethod / execute

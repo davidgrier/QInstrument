@@ -284,12 +284,8 @@ class QAbstractInstrument(QtCore.QObject):
         :meth:`state` also has the properties that are read-only, such as
         a temperature.
 
-        Setting it calls each registered setter for keys present in the
-        supplied dict, skipping unknown keys and read-only properties.
-        Unlike :meth:`set`, the setter does not emit
-        :attr:`propertyValue` for each key; call
-        :meth:`_syncProperties` after a bulk restore if the UI must
-        reflect the new values.
+        Assigning a dict applies each value through :meth:`set`, in the
+        order of the dict, and waits until the instrument has them.
 
         Subclasses that need to exclude specific properties from
         save/restore (e.g. motion-speed parameters that must not be
@@ -305,13 +301,8 @@ class QAbstractInstrument(QtCore.QObject):
         self._ask(self._writeSettings, settings)
 
     def _writeSettings(self, settings: Settings) -> None:
-        with QtCore.QMutexLocker(self.mutex):
-            calls = [(self._properties[k].setter, v)
-                     for k, v in settings.items()
-                     if k in self._properties]
-        for setter, value in calls:
-            if setter is not None:
-                setter(value)
+        for key, value in settings.items():
+            self._set(key, value)
 
     def isOpen(self) -> bool:
         '''Return whether the instrument can answer; ``True`` by default.'''
@@ -361,7 +352,8 @@ class QAbstractInstrument(QtCore.QObject):
         calling the getter, so the getter may safely call other
         instrument methods without deadlocking.  Emits
         :attr:`propertyValue` with the name and value.  Logs an error
-        and returns ``None`` if the key is not registered.
+        and returns ``None`` if the key is not registered.  Returns
+        ``None`` if the instrument is closed.
 
         Parameters
         ----------
@@ -371,7 +363,7 @@ class QAbstractInstrument(QtCore.QObject):
         Returns
         -------
         PropertyValue or None
-            Current value, or ``None`` if *key* is unknown.
+            Current value, or ``None`` if it cannot be read.
         '''
         return self._ask(self._get, key)
 
@@ -381,6 +373,9 @@ class QAbstractInstrument(QtCore.QObject):
                 logger.error(f'Unknown property: {key}')
                 return None
             getter = self._properties[key].getter
+        if not self.isOpen():
+            logger.debug(f'The instrument is closed: {key} was not read')
+            return None
         value = getter()
         self._announce(key, value)
         return value
@@ -403,7 +398,8 @@ class QAbstractInstrument(QtCore.QObject):
         instrument has, which may not be *value*: an instrument may round
         or limit it.  If it cannot be read, or was registered with
         ``readback=False``, *value* is announced.  Logs a warning if the
-        property is read-only and an error if the key is not registered.
+        property is read-only or the instrument is closed, and an error if
+        the key is not registered.
 
         Parameters
         ----------
@@ -430,6 +426,9 @@ class QAbstractInstrument(QtCore.QObject):
                 logger.error(f'Unknown property: {key}')
                 return
             spec = self._properties[key]
+        if not self.isOpen():
+            logger.warning(f'The instrument is closed: {key} was not set')
+            return
         if spec.setter is None:
             logger.warning(f'Property {key!r} is read-only')
             return
@@ -467,7 +466,7 @@ class QAbstractInstrument(QtCore.QObject):
         '''Call a registered method by name.
 
         Thread-safe Qt slot.  Logs an error if the key is not
-        registered.
+        registered and a warning if the instrument is closed.
 
         Parameters
         ----------
@@ -485,6 +484,9 @@ class QAbstractInstrument(QtCore.QObject):
                 logger.error(f'Unknown method: {key}')
                 return
             method = self._methods[key]
+        if not self.isOpen():
+            logger.warning(f'The instrument is closed: {key} was not run')
+            return
         method()
 
 

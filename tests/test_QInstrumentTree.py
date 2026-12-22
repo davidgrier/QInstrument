@@ -406,6 +406,13 @@ class TestChoicesAndUnits:
         assert 'not one of its choices' in caplog.text
         assert device.get('filter') == 9
 
+    def test_no_answer_keeps_the_last_value(self, tree, device):
+        tree._syncProperties()
+        device.propertyValue.emit('filter', None)
+        device.propertyValue.emit('frequency', None)
+        assert self.shown(tree, 'filter') == '3 ms'
+        assert tree._params['frequency'].value() == 30200000.5
+
     def test_the_unit_follows_the_value(self, tree):
         tree._syncProperties()
         assert self.shown(tree, 'frequency') == '30200000.5 Hz'

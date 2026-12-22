@@ -158,12 +158,10 @@ Instruments whose properties follow the standard DS345-style command convention 
 
 ```python
 def _register(self, name: str, cmd: str, dtype: type = float, **meta) -> None:
-    if dtype is bool:
-        def getter(): return bool(self.getValue(f'{cmd}?', int))
-        def setter(v): return self.transmit(f'{cmd}{int(bool(v))}')
-    else:
-        def getter(): return self.getValue(f'{cmd}?', dtype)
-        def setter(v): return self.transmit(f'{cmd}{dtype(v)}')
+    def getter():
+        return self.getValue(f'{cmd}?', dtype)      # None if no answer
+    def setter(v):
+        self.transmit(f'{cmd}{int(bool(v)) if dtype is bool else dtype(v)}')
     self.registerProperty(name, getter=getter, setter=setter, ptype=dtype, **meta)
 ```
 

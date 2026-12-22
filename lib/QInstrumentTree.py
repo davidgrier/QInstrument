@@ -408,6 +408,8 @@ class QInstrumentTree(ParameterTree):
         '''
         if self._updating or name not in self._params:
             return
+        if value is None and self._params[name].type() != 'str':
+            return              # no answer: keep the last value
         self._updating = True
         try:
             self._allowChoice(name, value)
@@ -423,7 +425,7 @@ class QInstrumentTree(ParameterTree):
         The drop-down would show its first choice instead.
         '''
         param = self._params[name]
-        if param.type() != 'list' or value is None:
+        if param.type() != 'list':
             return
         choices = param.opts['limits']
         if not isinstance(choices, dict):

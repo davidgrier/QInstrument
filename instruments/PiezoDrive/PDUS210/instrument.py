@@ -128,7 +128,9 @@ class QPDUS210(QSerialInstrument):
                 ('enabled',           'ENABLE')):
             self.registerProperty(
                 name,
-                getter=lambda p=pstr: self.getValue(f'is{p}', str) == 'TRUE',
+                getter=lambda p=pstr: (
+                    {'TRUE': True, 'FALSE': False}.get(
+                        self.handshake(f'is{p}'))),
                 setter=lambda v, p=pstr: self._toggle(p, bool(v)),
                 ptype=bool)
         for name, cmd, dtype in (

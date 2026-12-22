@@ -96,8 +96,13 @@ Define a ``comm`` dict with the serial parameters, call
        def _register(self, name: str, cmd: str, dtype: type = float,
                      **meta) -> None:
            '''Register a standard CMD? / CMDvalue property.'''
-           def getter(): return self.getValue(f'{cmd}?', dtype)
-           def setter(v): return self.transmit(f'{cmd}{dtype(v)}')
+           def getter():
+               return self.getValue(f'{cmd}?', dtype)
+
+           def setter(v):
+               value = int(bool(v)) if dtype is bool else dtype(v)
+               self.transmit(f'{cmd}{value}')
+
            self.registerProperty(name, getter=getter, setter=setter,
                                  ptype=dtype, **meta)
 
@@ -126,6 +131,8 @@ Define a ``comm`` dict with the serial parameters, call
 - The ``_register()`` helper is the standard pattern for
   ``CMD?`` / ``CMDvalue`` properties.  Copy it verbatim; only the
   details differ from instrument to instrument.
+- A getter returns ``None`` if the instrument does not answer, as
+  ``getValue()`` does, and never a value that looks like a reading.
 - ``unit`` is shown after the value.  ``choices`` lists the valid values of
   a property that has only a few.  Many instruments use codes for them, and
   :func:`~QInstrument.lib.QAbstractInstrument.codes` gives each code its

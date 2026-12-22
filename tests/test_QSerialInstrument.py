@@ -157,6 +157,12 @@ class TestHelpers:
         with patch.object(inst._interface, 'receive', return_value='bad'):
             assert inst.getValue('FREQ?', float) is None
 
+    @pytest.mark.parametrize('answer, value', [
+        ('1', True), ('0', False), ('', None)])
+    def test_getValue_reads_a_switch(self, inst, answer, value):
+        with patch.object(inst, 'handshake', return_value=answer):
+            assert inst.getValue('MENA?', bool) is value
+
     def test_getValue_returns_none_on_type_error(self, inst):
         bad_dtype = MagicMock(side_effect=TypeError('bad'))
         with patch.object(inst._interface, 'receive', return_value='3.14'):
