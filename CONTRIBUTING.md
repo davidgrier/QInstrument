@@ -50,8 +50,9 @@ Tests never need hardware: every instrument is tested against its fake or
 a stand-in for the serial port.  On a machine without a display, set
 `QT_QPA_PLATFORM=offscreen`.
 
-CI runs the suite on Python 3.11 to 3.14 with PyQt6 and PyQt5 (PySide6 is
-experimental), runs `ruff check .`, measures coverage, and builds the wheel.
+CI runs the suite at the ends of the supported range, Python 3.11 with PyQt5
+and 3.14 with PyQt6 (and with PySide6, which is experimental), runs
+`ruff check .`, measures coverage, and builds the wheel.
 A pull request needs the tests and the linter to pass.
 
 Some tests check the conventions of the code (`tests/test_conventions.py`:

@@ -36,7 +36,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -e ".[dev-pyqt6]" pyright==1.1.414 PyQt6==6.11.0 PyQt6-Qt6==6.11.0
+      - run: pip install -e ".[dev-pyqt6]" pyright==1.1.414 PyQt6==6.12.0 PyQt6-Qt6==6.12.0
       - run: pyright
 
   test:
@@ -48,15 +48,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13", "3.14"]
-        qt: ["pyqt6"]
+        # The ends of what is supported: the oldest Python with the oldest
+        # Qt, the newest with the newest, and one job for PySide6.
         include:
-          # PyQt5 on the oldest and newest supported Python.
           - python-version: "3.11"
             qt: "pyqt5"
           - python-version: "3.14"
-            qt: "pyqt5"
-          - python-version: "3.12"
+            qt: "pyqt6"
+          - python-version: "3.14"
             qt: "pyside6"
 
     steps:
@@ -89,12 +88,12 @@ jobs:
 
       # -X faulthandler prints the Python stack of a segfault.
       - name: Run tests
-        if: matrix.python-version != '3.12' || matrix.qt != 'pyqt6'
+        if: matrix.qt != 'pyqt6'
         run: python -X faulthandler -m pytest --tb=short -q
 
       # One job measures coverage; pyproject.toml sets the floor.
       - name: Run tests with coverage
-        if: matrix.python-version == '3.12' && matrix.qt == 'pyqt6'
+        if: matrix.qt == 'pyqt6'
         run: python -X faulthandler -m pytest --tb=short -q --cov --cov-report=term
 
   package:
