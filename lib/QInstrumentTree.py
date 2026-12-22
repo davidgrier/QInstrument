@@ -4,6 +4,7 @@ from qtpy import QtCore
 from QInstrument.lib.QAbstractInstrument import QAbstractInstrument
 from QInstrument.lib.Configure import Configure
 from QInstrument.lib.QReconcileDialog import QReconcileDialog
+from QInstrument.lib.QSerialInstrument import QSerialInstrument
 from QInstrument.lib.lazy import find_fake_cls, values_differ
 
 try:
@@ -120,7 +121,7 @@ class QInstrumentTree(ParameterTree):
         device's registered properties and methods, syncs current
         values if the device is open, and connects signals.  Setting
         to ``None`` is a no-op.  The tree is disabled if the device
-        is not open.
+        is not open, and when it is lost.
         '''
         return self._device
 
@@ -132,9 +133,15 @@ class QInstrumentTree(ParameterTree):
         self._buildTree()
         if device.isOpen():  # pyright: ignore[reportAttributeAccessIssue]
             self._connectSignals()
+            device.lost.connect(self._onLost)
             self._syncProperties()
         else:
             self.setEnabled(False)
+
+    @QtCore.Slot()
+    def _onLost(self) -> None:
+        '''Disable the tree: the instrument is gone.'''
+        self.setEnabled(False)
 
     def _resolveFields(self) -> None:
         '''Resolve :attr:`_fields` against the device registry.
@@ -345,7 +352,6 @@ class QInstrumentTree(ParameterTree):
         worker thread, so that the GUI does not wait for the instrument;
         :meth:`device.get` waits for its answer.
         '''
-        from QInstrument.lib.QSerialInstrument import QSerialInstrument
         if not isinstance(self._device, QSerialInstrument):
             return
         self._thread = QtCore.QThread(self)

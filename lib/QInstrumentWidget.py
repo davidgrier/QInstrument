@@ -131,7 +131,8 @@ class QInstrumentWidget(QtWidgets.QWidget):
         Setting this property identifies matching properties and methods,
         syncs the UI to current device values (if open), and connects
         widget signals to the device.  Setting to ``None`` is a no-op.
-        The widget is disabled if the device is not open.
+        The widget is disabled if the device is not open, and when it is
+        lost.
         '''
         return self._device
 
@@ -143,9 +144,19 @@ class QInstrumentWidget(QtWidgets.QWidget):
         self._identifyProperties()
         if self._device.isOpen():
             self._connectSignals()
+            device.lost.connect(self._onLost)
             self._syncProperties()
         else:
             self.setEnabled(False)
+
+    @QtCore.Slot()
+    def _onLost(self) -> None:
+        '''Disable the widget and stop its timers: the instrument is gone.'''
+        self.setEnabled(False)
+        for timer in self.findChildren(
+                QtCore.QTimer,
+                options=QtCore.Qt.FindChildOption.FindDirectChildrenOnly):
+            timer.stop()
 
     @_qproperty(list)
     def properties(self) -> list[str]:

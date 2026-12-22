@@ -115,6 +115,9 @@ class QAbstractInstrument(QtCore.QObject):
     Settings = dict[str, PropertyValue]
 
     propertyValue = QtCore.Signal(str, object)
+    #: Emitted once, with the reason, when the instrument has gone (its
+    #: cable was pulled).  The instrument is closed by then.
+    lost = QtCore.Signal(str)
     _call = QtCore.Signal(object)
 
     def __init__(self, **kwargs) -> None:

@@ -2,7 +2,8 @@ import logging
 from functools import partial
 from typing import Literal, TypeVar, overload, ClassVar
 
-from qtpy.QtSerialPort import QSerialPortInfo
+from qtpy import QtCore
+from qtpy.QtSerialPort import QSerialPort, QSerialPortInfo
 from QInstrument.lib.QAbstractInstrument import QAbstractInstrument
 from QInstrument.lib.QSerialInterface import QSerialInterface
 
@@ -69,6 +70,8 @@ class QSerialInstrument(QAbstractInstrument):
         super().__init__()
         args = self.comm | kwargs
         self._interface = QSerialInterface(parent=self, **args)
+        self._identified = False
+        self._interface.errorOccurred.connect(self._onPortError)
         if portName:
             self.open(portName)
 
@@ -114,7 +117,8 @@ class QSerialInstrument(QAbstractInstrument):
             logger.debug(f'Device on {portName} is not '
                          f'{self.__class__.__name__}')
             self._interface.close()
-        return self._interface.isOpen()
+        self._identified = self._interface.isOpen()
+        return self._identified
 
     def isOpen(self) -> bool:
         '''Return True if the serial interface is currently open.'''
@@ -122,7 +126,27 @@ class QSerialInstrument(QAbstractInstrument):
 
     def close(self) -> None:
         '''Close the serial interface.'''
+        self._identified = False
         self._interface.close()
+
+    @QtCore.Slot(QSerialPort.SerialPortError)
+    def _onPortError(self, error: QSerialPort.SerialPortError) -> None:
+        '''Close the instrument if its port has gone, and say so once.
+
+        The port repeats the error until it is closed.  An instrument that
+        is switched off is not lost: its port is still there.
+        '''
+        if (error != QSerialPort.SerialPortError.ResourceError
+                or not self._identified):
+            return
+        port = self._interface.portName()
+        reason = self._interface.errorString()
+        stopPolling = getattr(self, 'stopPolling', None)
+        if stopPolling is not None:
+            stopPolling()
+        self.close()
+        logger.error(f'{type(self).__name__}: {port} was lost: {reason}')
+        self.lost.emit(reason)
 
     def find(self: _T) -> _T:
         '''Scan all available serial ports to locate the instrument.

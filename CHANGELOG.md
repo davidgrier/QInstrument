@@ -9,6 +9,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- An instrument whose serial port goes away, because the cable was pulled, is closed and emits `lost(reason)`, as a camera does in QVideo.  One error is logged, and its widget or tree is disabled.
 - `state()` returns the values of all of the properties, or `state(names)` of those that are named, read-only ones included, as in QVideo.  `settings` still has only those that can be set.
 - A property may have a `unit`, which the tree shows, and `choices`, its valid values: a list, or a dict that gives the code for each label.  The tree shows the choices as a drop-down, and `get()` and `set()` use the code as before.  `codes()` labels codes that count from 0.  The instruments have them, so the time constant of an SR830 is `10 ms` in the tree and no longer `6`.
 
