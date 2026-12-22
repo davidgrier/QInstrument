@@ -87,7 +87,7 @@ class QOpus(QSerialInstrument):
         derived from class attributes.
         '''
         self._maximum_power: float = self.MAXIMUM_POWER
-        self._power: float = 0.
+        self._power: float | None = None    # not known yet
         register = self.registerProperty
         # The laser reports its output, which follows a change slowly.
         register('power', ptype=float, unit='mW', readback=False,
@@ -108,11 +108,12 @@ class QOpus(QSerialInstrument):
                  getter=self._getCurrent,
                  setter=lambda v: self.handshake(f'CURRENT={float(v)}'))
         register('emission', ptype=bool, readback=False,
-                 getter=lambda: self._power > 0,
+                 getter=self._getEmission,
                  setter=self._setEmission)
         register('status', ptype=bool, setter=None,
                  getter=self._getStatus)
-        register('version', ptype=str, setter=None, getter=self.version)
+        register('version', ptype=str, setter=None,
+                 getter=lambda: self.version() or None)
         register('laser_temperature', ptype=float, unit='°C', setter=None,
                  getter=lambda: self._parseTemp('LASTEMP?'))
         register('psu_temperature', ptype=float, unit='°C', setter=None,
@@ -132,50 +133,55 @@ class QOpus(QSerialInstrument):
         self.handshake('CONTROL=POWER')
         return True
 
-    def _getPower(self) -> float:
+    def _number(self, cmd: str, unit: str) -> float | None:
+        '''Return the answer to *cmd*, which ends in *unit*, as a number.
+
+        Returns ``None`` if the laser does not answer.
+        '''
+        try:
+            return float(self.handshake(cmd).rstrip(unit))
+        except ValueError:
+            return None
+
+    def _getPower(self) -> float | None:
         '''Query and return the actual output power [mW].
 
         The instrument responds with a value and ``mW`` suffix
         (e.g. ``'0123.4mW'``).  Caches the result in ``_power`` so
         the ``emission`` getter can read it without a second query.
         '''
-        response = self.handshake('POWER?')
-        if response:
-            self._power = float(response.rstrip('mW'))
+        self._power = self._number('POWER?', 'mW')
         return self._power
 
-    def _getCurrent(self) -> float:
-        '''Query and return the diode current [%].
+    def _getEmission(self) -> bool | None:
+        '''Return whether the last power that was read is not zero.'''
+        return None if self._power is None else self._power > 0
 
-        The instrument responds with a value and ``%`` suffix
-        (e.g. ``'050.0%'``).
-        '''
-        response = self.handshake('CURRENT?')
-        return float(response.rstrip('%')) if response else 0.
+    def _getCurrent(self) -> float | None:
+        '''Query and return the diode current [%] (e.g. ``'050.0%'``).'''
+        return self._number('CURRENT?', '%')
 
-    def _parseTemp(self, cmd: str) -> float:
+    def _parseTemp(self, cmd: str) -> float | None:
         '''Query a temperature command and return the value [°C].
-
-        Strips trailing unit characters (``C``) before conversion.
 
         Parameters
         ----------
         cmd : str
             Temperature query mnemonic (``'LASTEMP?'`` or ``'PSUTEMP?'``).
         '''
-        response = self.handshake(cmd)
-        return float(response.rstrip(' C')) if response else 0.
+        return self._number(cmd, ' C')
 
-    def _getStatus(self) -> bool:
+    def _getStatus(self) -> bool | None:
         '''Query and return the laser enable status.
 
         Returns
         -------
-        bool
+        bool or None
             True if the laser responds ``ENABLED``.
             False if the laser responds ``DISABLED``; a warning is
             logged in that case because the condition requires user
             intervention (keyswitch or enable button).
+            ``None`` if the laser does not answer.
         '''
         response = self.handshake('STATUS?')
         if response == 'DISABLED':
@@ -183,7 +189,7 @@ class QOpus(QSerialInstrument):
                 'Opus laser is DISABLED: '
                 'check keyswitch and front-panel enable button')
             return False
-        return response == 'ENABLED'
+        return response == 'ENABLED' if response else None
 
     def _setPower(self, v: float) -> None:
         '''Transmit a new power setpoint, clamped to ``[MINIMUM_POWER,

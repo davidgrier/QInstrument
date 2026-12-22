@@ -97,13 +97,13 @@ class QIPGLaserWidget(QInstrumentWidget, UiIPGLaserWidget):
 
     @QtCore.Slot()
     def _toggleAiming(self) -> None:
-        '''Toggle the aiming beam on or off.'''
-        self.device.set('aiming', not bool(self.device.get('aiming')))
+        '''Toggle the aiming beam: off, unless it is known to be off.'''
+        self.device.set('aiming', self.device.get('aiming') is False)
 
     @QtCore.Slot()
     def _toggleEmission(self) -> None:
-        '''Toggle laser emission on or off.'''
-        self.device.set('emission', not bool(self.device.get('emission')))
+        '''Toggle laser emission: off, unless it is known to be off.'''
+        self.device.set('emission', self.device.get('emission') is False)
 
     @QtCore.Slot()
     def _poll(self) -> None:
@@ -113,7 +113,9 @@ class QIPGLaserWidget(QInstrumentWidget, UiIPGLaserWidget):
         serial traffic, then updates each named widget.  The ``fault``
         LED is set to blink while a fault condition is active.
         '''
-        for prop, value in self.device.status().items():
+        status = self.device.status()
+        self._noteAnswer(bool(status))
+        for prop, value in status.items():
             widget = self.__dict__.get(prop)
             if widget is None:
                 continue

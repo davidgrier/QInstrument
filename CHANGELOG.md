@@ -25,6 +25,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Fixed
 
 - A tree that was closed after its instrument replaced the saved settings with empty values.  `settings` leaves out what cannot be read, and is empty for an instrument that is closed.
+- **A laser that stopped answering, because it was switched off or its cable came loose, ended the program** (IPG), or showed a current and temperatures of 0 (Opus).  Its properties have no value now, and the widget logs one warning and keeps the last values.
+- The emission buttons of the lasers switch emission off if they cannot tell whether it is on.
 - A switch of a DS345, SR830, SR844 or PDUS210 that did not answer read as `False`.  It has no value now, and is left out of `settings`.
 - Documentation of `low_pass_slope` of the SR844 (0 is no filter) and of the powers of the PDUS210 (mW, not W), and two labels in the widget of the SR844.
 - Trees show 1000 Hz and not 1e+03 Hz.

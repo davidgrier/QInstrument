@@ -116,8 +116,9 @@ class QOpusWidget(QInstrumentWidget, UiOpusWidget):
 
     @QtCore.Slot()
     def _toggleEmission(self) -> None:
-        '''Toggle laser emission on or off.'''
-        self.device.set('emission', not bool(self.device.get('emission')))
+        '''Toggle laser emission: off, unless it is known to be off.'''
+        self.device.get('power')        # emission is known from the power
+        self.device.set('emission', self.device.get('emission') is False)
 
     @QtCore.Slot()
     def _poll(self) -> None:
@@ -128,9 +129,11 @@ class QOpusWidget(QInstrumentWidget, UiOpusWidget):
         encoder is left untouched.
         '''
         power = self.device.get('power')
-        if power is not None:
-            with QtCore.QSignalBlocker(self.power_display):
-                self.power_display.setValue(float(power) / 1000.)
+        self._noteAnswer(power is not None)
+        if power is None:
+            return
+        with QtCore.QSignalBlocker(self.power_display):
+            self.power_display.setValue(float(power) / 1000.)
 
         current = self.device.get('current')
         if current is not None:

@@ -104,6 +104,8 @@ class QInstrumentWidget(QtWidgets.QWidget):
     INSTRUMENT: type | None = None
     HARDWARE_DOMINANT: bool = False
 
+    _answered: bool = True
+
     propertyChanged = QtCore.Signal(str, object)
     closeRequested = QtCore.Signal()
 
@@ -286,6 +288,22 @@ class QInstrumentWidget(QtWidgets.QWidget):
         '''
         for prop in self._properties:
             self._device.get(prop)
+
+    def _noteAnswer(self, answered: bool) -> None:
+        '''Log it when the instrument falls silent or answers again.
+
+        For a widget that polls: one message for each change, not one for
+        each poll.
+        '''
+        if answered == self._answered:
+            return
+        self._answered = answered
+        name = type(self.device).__name__
+        if answered:
+            logger.info(f'{name} answers again')
+        else:
+            logger.warning(f'{name} does not answer: the values shown are '
+                           'the last ones')
 
     @QtCore.Slot(str, object)
     def _onPropertyValue(self, name: str, value: object) -> None:

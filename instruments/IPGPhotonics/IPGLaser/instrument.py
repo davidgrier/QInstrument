@@ -157,7 +157,7 @@ class QIPGLaser(QSerialInstrument):
         self._minimum_current = getattr(self, '_minimum_current', 0.)
         self._maximum_current = getattr(self, '_maximum_current', 100.)
         self.registerProperty('current', ptype=float, unit='%',
-                              getter=lambda: float(self._command('RCS')),
+                              getter=lambda: self._number('RCS'),
                               setter=self._setCurrent,
                               minimum=0., maximum=100.,
                               debounce=500)
@@ -166,27 +166,28 @@ class QIPGLaser(QSerialInstrument):
                               setter=self._setMaximumCurrent,
                               minimum=0., maximum=100.)
         self.registerProperty('aiming', ptype=bool,
-                              getter=lambda: self._flagSet('AIM'),
+                              getter=lambda: self._switches().get('aiming'),
                               setter=self._setAiming)
         self.registerProperty('emission', ptype=bool,
-                              getter=lambda: self._flagSet('EMX'),
+                              getter=lambda: self._switches().get('emission'),
                               setter=self._setEmission)
         self.registerProperty('power', ptype=float, unit='W', setter=None,
                               getter=self._getPower)
         self.registerProperty('power_supply', ptype=bool, setter=None,
-                              getter=lambda: not self._flagSet('PWR'))
+                              getter=lambda: self._switches().get(
+                                  'power_supply'))
         self.registerProperty('keyswitch', ptype=bool, setter=None,
-                              getter=lambda: self._flagSet('KEY'))
+                              getter=lambda: self._switches().get('keyswitch'))
         self.registerProperty('fault', ptype=bool, setter=None,
-                              getter=lambda: self._flagSet('ERR'))
+                              getter=lambda: self._switches().get('fault'))
         self.registerProperty('minimum_current', ptype=float, unit='%',
                               setter=None,
                               getter=lambda: self._minimum_current)
         self.registerProperty('firmware', ptype=str, setter=None,
-                              getter=lambda: self._command('RFV'))
+                              getter=lambda: self._command('RFV') or None)
         self.registerProperty('temperature', ptype=float, unit='°C',
                               setter=None,
-                              getter=lambda: float(self._command('RCT')))
+                              getter=lambda: self._number('RCT'))
 
     def identify(self) -> bool:
         '''Return True if the connected device responds as an IPG laser.
@@ -198,7 +199,7 @@ class QIPGLaser(QSerialInstrument):
         firmware = self._command('RFV')
         if len(firmware) <= 3:
             return False
-        self._minimum_current = float(self._command('RNC'))
+        self._minimum_current = self._number('RNC') or 0.
         return True
 
     def _command(self, cmd: str) -> str:
@@ -233,22 +234,36 @@ class QIPGLaser(QSerialInstrument):
         parts = response.split()
         return parts[1] if len(parts) >= 2 else response
 
-    def _flags(self) -> int:
-        '''Return the raw instrument status word.'''
-        return int(self._command('STA'))
+    def _number(self, cmd: str) -> float | None:
+        '''Return the answer to *cmd*, or ``None`` if it is no number.'''
+        try:
+            return float(self._command(cmd))
+        except ValueError:
+            return None
 
-    def _flagSet(self, flagname: str) -> bool:
-        '''Return True if the named status flag is set.
+    def _flags(self) -> int | None:
+        '''Return the status word, or ``None`` if there is no answer.'''
+        flags = self._number('STA')
+        return None if flags is None else int(flags)
 
-        Parameters
-        ----------
-        flagname : str
-            Key into :attr:`flag` (e.g. ``'KEY'``, ``'AIM'``).
+    def _switches(self) -> dict[str, bool]:
+        '''Return the properties that the status word has.
+
+        Empty if the laser does not answer.
         '''
-        return bool(self._flags() & self.flag[flagname])
+        flags = self._flags()
+        if flags is None:
+            return {}
+        return {
+            'power_supply': not bool(flags & self.flag['PWR']),
+            'keyswitch':    bool(flags & self.flag['KEY']),
+            'aiming':       bool(flags & self.flag['AIM']),
+            'emission':     bool(flags & self.flag['EMX']),
+            'fault':        bool(flags & self.flag['ERR']),
+        }
 
-    def _getPower(self) -> float:
-        '''Return current output power [W].
+    def _getPower(self) -> float | None:
+        '''Return current output power [W], or ``None`` for no answer.
 
         The instrument responds with ``'Off'`` when emission is disabled,
         ``'Low'`` when power is below the measurable threshold, or a
@@ -259,7 +274,10 @@ class QIPGLaser(QSerialInstrument):
             return 0.
         if 'Low' in value:
             return 0.1
-        return float(value)
+        try:
+            return float(value)
+        except ValueError:
+            return None
 
     def _setCurrent(self, v: float) -> None:
         '''Set the diode current setpoint, clamped to ``maximum_current``.
@@ -326,17 +344,13 @@ class QIPGLaser(QSerialInstrument):
         dict[str, bool | float]
             Mapping of property name to current value for
             ``power_supply``, ``keyswitch``, ``aiming``, ``emission``,
-            ``fault``, and ``power``.
+            ``fault``, and ``power``.  A value that the laser does not
+            give is left out: the dict is empty if it does not answer.
         '''
-        flags = self._flags()
-        return {
-            'power_supply': not bool(flags & self.flag['PWR']),
-            'keyswitch':    bool(flags & self.flag['KEY']),
-            'aiming':       bool(flags & self.flag['AIM']),
-            'emission':     bool(flags & self.flag['EMX']),
-            'fault':        bool(flags & self.flag['ERR']),
-            'power':        self._getPower(),
-        }
+        status: dict[str, bool | float] = {**self._switches()}
+        if status and (power := self._getPower()) is not None:
+            status['power'] = power
+        return status
 
     def fault_detail(self) -> list[str]:
         '''Return a list of active fault condition names.
@@ -348,9 +362,12 @@ class QIPGLaser(QSerialInstrument):
         list[str]
             Human-readable names of active fault conditions.  Possible
             values: ``'over-temperature'``, ``'excessive backreflection'``,
-            ``'power supply off'``, ``'unexpected emission'``.
+            ``'power supply off'``, ``'unexpected emission'``, and
+            ``'no answer'`` alone if the laser does not answer.
         '''
         flags = self._flags()
+        if flags is None:
+            return ['no answer']
         conditions = [
             ('TMP', 'over-temperature'),
             ('BKR', 'excessive backreflection'),
