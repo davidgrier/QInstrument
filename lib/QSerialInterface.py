@@ -135,6 +135,10 @@ class QSerialInterface(QSerialPort):
         transmission. Raw ``bytes`` are written as-is without appending
         :attr:`eol`.
 
+        Input that nobody has read is discarded first.  Otherwise a reply
+        that came too late would be taken for the reply to this command,
+        and so on for every command that follows.
+
         Parameters
         ----------
         data : str | bytes
@@ -147,6 +151,7 @@ class QSerialInterface(QSerialPort):
         if isinstance(data, str):
             data = data.encode() + self.eol
         self._surplus = b''
+        self.clear(self.Direction.Input)
         self.write(data)
         self.flush()
         logger.debug(f'sent: {data}')

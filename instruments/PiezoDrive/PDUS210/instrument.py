@@ -107,7 +107,7 @@ class QPDUS210(QSerialInstrument):
                 name,
                 getter=lambda c=cmd, t=dtype: self.getValue(f'get{c}', t),
                 setter=lambda v, c=cmd, t=dtype: (
-                    self.transmit(f'set{c}{t(v)}')),
+                    self.handshake(f'set{c}{t(v)}')),
                 ptype=dtype,
                 unit=self._UNITS.get(name))
         for name, gcmd, scmd in (
@@ -117,7 +117,7 @@ class QPDUS210(QSerialInstrument):
             self.registerProperty(
                 name,
                 getter=lambda g=gcmd: self.getValue(f'get{g}', int),
-                setter=lambda v, s=scmd: self.transmit(f'set{s}{int(v)}'),
+                setter=lambda v, s=scmd: self.handshake(f'set{s}{int(v)}'),
                 ptype=int,
                 unit=self._UNITS.get(name))
         for name, pstr in (
@@ -195,7 +195,7 @@ class QPDUS210(QSerialInstrument):
             cmd = 'ENABLE' if enable else 'DISABLE'
         else:
             cmd = f'en{pstr}' if enable else f'dis{pstr}'
-        self.transmit(cmd)
+        self.handshake(cmd)
 
 
 __all__ = ['QPDUS210']

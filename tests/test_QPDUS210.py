@@ -127,3 +127,18 @@ def test_a_switch_that_does_not_answer_has_no_value(qtbot, answer, value):
     pdus210 = QPDUS210()
     pdus210.handshake = lambda data: answer
     assert pdus210.properties['enabled'].getter() is value
+
+
+def test_the_reply_to_every_setting_is_read(qtbot):
+    '''The amplifier answers every command: an answer that is not read
+    would be taken for the answer to the next query.'''
+    pdus210 = QPDUS210()
+    asked, sent = [], []
+    pdus210.handshake = lambda data: asked.append(data) or ''
+    pdus210.transmit = sent.append
+    for spec in pdus210.properties.values():
+        if spec.setter is not None:
+            spec.setter(1)
+    assert 'setFREQ1.0' in asked
+    assert 'ENABLE' in asked
+    assert sent == []

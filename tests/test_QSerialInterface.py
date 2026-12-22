@@ -1,4 +1,5 @@
 import logging
+import os
 import pytest
 from unittest.mock import patch
 
@@ -209,3 +210,40 @@ class TestReadnSurplus:
             assert iface.readn(2) == b'AB'
             iface.transmit('NEXT?')
             assert iface.readn(2) == b'xy'
+
+
+# ---------------------------------------------------------------------------
+# A real (pseudo) terminal
+# ---------------------------------------------------------------------------
+
+class TestLateReply:
+
+    @pytest.fixture
+    def line(self, qtbot):
+        '''Return an open interface and the instrument's end of the line.'''
+        pty = pytest.importorskip('pty')
+        tty = pytest.importorskip('tty')
+        instrument, port = pty.openpty()
+        tty.setraw(port)
+        iface = QSerialInterface(os.ttyname(port), eol='\n')
+        assert iface.isOpen()
+        yield iface, instrument
+        iface.close()
+        os.close(port)
+        os.close(instrument)
+
+    def test_a_late_reply_is_not_the_reply_to_the_next_command(self, line):
+        iface, instrument = line
+        os.write(instrument, b'late\n')
+        iface.transmit('PHAS?')
+        assert os.read(instrument, 100) == b'PHAS?\n'
+        os.write(instrument, b'45\n')
+        assert iface.receive() == '45'
+
+    def test_a_reply_of_several_lines_is_read_line_by_line(self, line):
+        iface, instrument = line
+        iface.transmit('TIMERS?')
+        os.write(instrument, b'one\n')
+        assert iface.receive() == 'one'
+        os.write(instrument, b'two\n')
+        assert iface.receive() == 'two'
