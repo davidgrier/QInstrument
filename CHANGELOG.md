@@ -27,6 +27,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- `QInstrument[pyqt5]` no longer installs PyQt5 5.15.12, which crashes when the program starts.
 - A tree that was closed after its instrument replaced the saved settings with empty values.  `settings` leaves out what cannot be read, and is empty for an instrument that is closed.
 - **One late reply shifted every reading that followed**: each query got the answer to the one before.  Input that nobody has read is discarded before each command.
 - The replies of the PDUS210 to a new setting were not read, and could be taken for the answer to the next query.

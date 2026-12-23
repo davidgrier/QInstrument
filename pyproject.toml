@@ -45,10 +45,11 @@ test = [
     "pytest-cov",
     "pytest-qt>=4.0",
 ]
-pyqt5 = ["PyQt5>=5.15"]
+# PyQt5 5.15.12 crashes when a QApplication is made
+pyqt5 = ["PyQt5>=5.15,!=5.15.12"]
 pyqt6 = ["PyQt6"]
 pyside6 = ["PySide6>=6.7"]
-dev-pyqt5 = ["QInstrument[test]", "PyQt5>=5.15"]
+dev-pyqt5 = ["QInstrument[test]", "PyQt5>=5.15,!=5.15.12"]
 dev-pyqt6 = ["QInstrument[test]", "PyQt6"]
 dev-pyside6 = ["QInstrument[test]", "PySide6>=6.7"]
 dev = ["QInstrument[test]", "PyQt6", "ruff", "pyright==1.1.414", "pre-commit"]
