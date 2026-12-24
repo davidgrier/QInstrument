@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,8 @@ name = "QInstrument"
 version = "3.1.0"
 description = "Qt-based framework for controlling scientific instruments over serial ports"
 readme = "README.md"
-license = { file = "LICENSE.md" }
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE.md"]
 authors = [
     { name = "David G. Grier", email = "david.grier@nyu.edu" },
 ]
@@ -15,7 +16,6 @@ keywords = ["scientific instruments", "serial port", "Qt", "laboratory automatio
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
