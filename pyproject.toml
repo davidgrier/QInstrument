@@ -172,9 +172,9 @@ omit = [
 ]
 
 [tool.coverage.report]
-# A floor under the measured 88% (2026-12-24).  Raise it as the tests are
+# A floor under the measured 96% (2026-12-24).  Raise it as the tests are
 # written; never lower it.
-fail_under = 86
+fail_under = 95
 show_missing = true
 skip_covered = true
 exclude_lines = [

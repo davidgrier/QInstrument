@@ -33,3 +33,15 @@ def test_generated_children_match_loaded_widget(qtbot):
     qtbot.addWidget(widget)
     missing = [n for n in names if n not in vars(widget)]
     assert not missing
+
+
+def test_the_program_writes_and_checks(tmp_path, capsys):
+    source = (BASE / 'instruments/Novanta/Opus/OpusWidget.ui').read_text()
+    (tmp_path / 'A.ui').write_text(source)
+    run = [str(tmp_path)]
+    assert uitypes.main([*run, '--check']) == 1
+    assert 'stale' in capsys.readouterr().out
+    assert not (tmp_path / 'A_ui.py').exists()
+    assert uitypes.main(run) == 0
+    assert (tmp_path / 'A_ui.py').exists()
+    assert uitypes.main([*run, '--check']) == 0
