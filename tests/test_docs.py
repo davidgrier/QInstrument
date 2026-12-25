@@ -54,7 +54,7 @@ def run(code: str, names: dict) -> None:
     code = code.replace('QApplication([])', 'QApplication.instance()')
     code = code.replace('app.exec()', 'app.processEvents()')
     try:
-        exec(compile(code, 'example', 'exec'), names)
+        exec(compile(code, '<example>', 'exec'), names)
     finally:
         for value in list(names.values()):
             if isinstance(value, QtWidgets.QWidget):

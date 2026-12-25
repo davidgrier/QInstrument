@@ -1,0 +1,64 @@
+name: Experimental
+
+# The combinations that the Tests workflow leaves out of each push: the
+# Pythons between the oldest and the newest, the other binding on the newest,
+# macOS and Windows.  Weekly, and on request: run it before a release
+# (CLAUDE.md, "Releasing").  A failure here is not a failure of a push: look
+# at what changed in Qt or in Python since the last green week.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+env:
+  QT_QPA_PLATFORM: offscreen
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }} / ${{ matrix.qt }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {python-version: "3.11", qt: pyqt6, os: ubuntu-latest}
+          - {python-version: "3.12", qt: pyqt6, os: ubuntu-latest}
+          - {python-version: "3.13", qt: pyqt6, os: ubuntu-latest}
+          - {python-version: "3.14", qt: pyqt5, os: ubuntu-latest}
+          - {python-version: "3.14", qt: pyqt6, os: macos-latest}
+          - {python-version: "3.12", qt: pyqt6, os: windows-latest}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q \
+            libegl1 \
+            libgl1 \
+            libglib2.0-0 \
+            libdbus-1-3 \
+            libxkbcommon0 \
+            libxkbcommon-x11-0 \
+            libxcb-cursor0 \
+            libxcb-icccm4 \
+            libxcb-keysyms1 \
+            libxcb-shape0 \
+            libfontconfig1 \
+            libfreetype6
+
+      - name: Install package and test dependencies
+        run: pip install -e ".[dev-${{ matrix.qt }}]"
+
+      # -X faulthandler prints the Python stack of a segfault.
+      - name: Run tests
+        run: python -X faulthandler -m pytest --tb=short -q
