@@ -1,12 +1,14 @@
 from typing import ClassVar
 import logging
+from qtpy import QtCore
+from QInstrument.lib.QPollingMixin import QPollingMixin
 from QInstrument.lib.QSerialInstrument import QSerialInstrument
 
 
 logger = logging.getLogger(__name__)
 
 
-class QIPGLaser(QSerialInstrument):
+class QIPGLaser(QPollingMixin, QSerialInstrument):
     '''IPG Photonics YLR Ytterbium Fiber Laser.
 
     The IPG command interface does not follow the ``CMD?`` / ``CMDvalue``
@@ -123,6 +125,11 @@ class QIPGLaser(QSerialInstrument):
     | RFWS    | Read Filter Window Size  | RFWS: v                  |
     +---------+--------------------------+--------------------------+
     '''
+
+    #: The :meth:`status` that was read in each poll.
+    polled = QtCore.Signal(object)
+
+    POLL_INTERVAL: int = 500    # ms
 
     #: A laser is switched on by a person, never by a saved setting.
     _VOLATILE: frozenset[str] = frozenset({'emission'})
@@ -350,10 +357,21 @@ class QIPGLaser(QSerialInstrument):
             ``fault``, and ``power``.  A value that the laser does not
             give is left out: the dict is empty if it does not answer.
         '''
+        return self._ask(self._readStatus)
+
+    def _readStatus(self) -> dict[str, bool | float]:
         status: dict[str, bool | float] = {**self._switches()}
         if status and (power := self._getPower()) is not None:
             status['power'] = power
         return status
+
+    def _poll(self) -> None:
+        '''Read the status of the laser, and emit :attr:`polled`.'''
+        if not getattr(self, '_polling', False):
+            return
+        self.polled.emit(self.status())
+        if getattr(self, '_polling', False):
+            QtCore.QTimer.singleShot(self.POLL_INTERVAL, self._poll)
 
     def fault_detail(self) -> list[str]:
         '''Return a list of active fault condition names.

@@ -42,11 +42,7 @@ class QPDUS210Widget(QInstrumentWidget, UiPDUS210):
 
     def _firstShow(self) -> None:
         super()._firstShow()
-        if self._interval:
-            self.device.POLL_INTERVAL = self._interval
-        QtCore.QMetaObject.invokeMethod(
-            self.device, 'startPolling',
-            QtCore.Qt.ConnectionType.QueuedConnection)
+        self._startPolling(self._interval)
 
     @QtCore.Slot(str, object)
     def _onPropertyValue(self, name: str, value: object) -> None:

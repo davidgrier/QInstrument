@@ -67,10 +67,7 @@ class QProscanWidget(  # pyright: ignore[reportIncompatibleVariableOverride]
 
     def _firstShow(self) -> None:
         super()._firstShow()
-        self.device.POLL_INTERVAL = self._interval
-        QtCore.QMetaObject.invokeMethod(
-            self.device, 'startPolling',
-            QtCore.Qt.ConnectionType.QueuedConnection)
+        self._startPolling(self._interval)
 
     @QtCore.Slot(bool)
     def _onAdvancedToggled(self, checked: bool) -> None:

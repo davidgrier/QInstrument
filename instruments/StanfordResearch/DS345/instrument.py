@@ -268,51 +268,77 @@ class QDS345(QSerialInstrument):
     def load_waveform(self, waveform: ArrayLike) -> None:
         '''Load an arbitrary waveform into the DS345.
 
+        Logs an error, and loads nothing, if there are too many samples or
+        the instrument is not ready for them.
+
         Parameters
         ----------
         waveform : ArrayLike
             Up to 16300 samples. Values are clipped and rounded to
-            the range [-2048, 2047] before transmission.
+            the range [-2047, 2047] before transmission.
         '''
         data = np.asarray(waveform)
-        npts = len(data)
-        if npts > 16300:
+        if len(data) > 16300:
             logger.error('waveform can contain at most 16300 points')
             return
-        if not self.expect(f'LDWF?0,{npts}', '1'):
-            logger.error(f'Not able to load waveform of length {npts}.')
-            return
-        data = np.clip(np.round(data), -2048, 2047).astype('>i2')
-        checksum = (np.sum(data) & 0xFFFF).astype('>i2')
-        data = np.append(data, checksum)
-        self.transmit(data.tobytes())
+        data = np.clip(np.round(data), -2047, 2047)
+        self._ask(self._upload, f'LDWF?0,{len(data)}', data)
 
     def amplitude_modulation(self, waveform: ArrayLike) -> None:
         '''Load an arbitrary amplitude modulation waveform.
 
         Configures the instrument for arbitrary AM and uploads the
-        waveform. Modulation is enabled on completion.
+        waveform. Modulation is enabled on completion.  Logs an error, and
+        leaves modulation off, if the instrument is not ready for the
+        samples.
 
         Parameters
         ----------
         waveform : ArrayLike
-            Up to 10000 samples normalized to [-1, 1], where -1 is
-            full off and +1 is full on.
+            Up to 10000 samples, as fractions of the amplitude: 1 is the
+            full amplitude, 0 is no output, and a negative value inverts
+            the signal.  Values are clipped to the range [-1, 1].
         '''
         data = np.asarray(waveform)
         if len(data) > 10000:
             logger.error('waveform can contain at most 10000 points')
             return
-        signal = np.round(32767. * data).astype('>i2')
-        checksum = (np.sum(signal) & 0xFFFF).astype('>i2').tobytes()
+        data = np.round(32767. * np.clip(data, -1., 1.))
+        self._ask(self._uploadModulation, data)
+
+    def _uploadModulation(self, data: np.ndarray) -> None:
         self.transmit('MENA0')
         self.transmit('MTYP2')
         self.transmit('MDWF5')
-        self.transmit(f'AMOD?{len(signal)}')
-        self.receive()
-        self.transmit(signal.tobytes())
-        self.transmit(checksum)
-        self.transmit('MENA1')
+        if self._upload(f'AMOD?{len(data)}', data):
+            self.transmit('MENA1')
+
+    def _upload(self, query: str, data: np.ndarray) -> bool:
+        '''Send *data* and its checksum when the answer to *query* is 1.
+
+        The DS345 expects 16-bit words, low byte first, and the 16-bit sum
+        of the words after them.
+
+        Parameters
+        ----------
+        query : str
+            Command that announces the number of points.
+        data : numpy.ndarray
+            Values in the range of a 16-bit integer.
+
+        Returns
+        -------
+        bool
+            True if the data were sent.
+        '''
+        if not self.expect(query, '1'):
+            logger.error(f'Not able to load {len(data)} points: '
+                         'the DS345 is not ready')
+            return False
+        words = data.astype('<i2')
+        checksum = int(words.sum(dtype=np.int64)) & 0xFFFF
+        self.transmit(words.tobytes() + checksum.to_bytes(2, 'little'))
+        return True
 
 
 if __name__ == '__main__':

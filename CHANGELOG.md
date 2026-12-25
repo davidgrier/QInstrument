@@ -9,6 +9,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- `later(job)` runs a function in the thread of the instrument: `device.later(device.startPolling)` starts to poll.
 - A property is also an attribute, as in QVideo: `lockin.frequency = 1000.` is `lockin.set('frequency', 1000.)`, and `lockin.frequency` is `lockin.get('frequency')`.  The assignment used to make a new attribute that the instrument knew nothing about.  Tab completion lists the properties.
 - An instrument whose serial port goes away, because the cable was pulled, is closed and emits `lost(reason)`, as a camera does in QVideo.  One error is logged, and its widget or tree is disabled.
 - `state()` returns the values of all of the properties, or `state(names)` of those that are named, read-only ones included, as in QVideo.  `settings` still has only those that can be set.
@@ -27,6 +28,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- **`qinstrument --fake` crashed when it showed a Proscan or a PDUS210.**
+- **Opening the widget of a laser changed its setting**: an Opus1064 was set to 2 W, and an IPG laser to the current that it had just reported.  `valueChanged` of `QRotaryEncoderSpinBox` was the signal of the spinbox in it, and was not blocked with the signals of the widget.
+- `amplitude_modulation()` of the DS345 sent its samples high byte first, and the instrument expects the low byte first.  It also went on when the instrument was not ready.  Samples beyond the full amplitude are limited; they used to change sign.
+- A poll could take the answers to a command that has several exchanges: `stage()`, `focus()` and `description()` of the Proscan, `timers()` of the Opus lasers, `status()` of the IPG lasers, the uploads to a DS345 and the waveforms of a TDS1000.
+- **A program that has an instrument widget or tree in a window of its own crashed when it ended**, or when that window was deleted.  The settings are saved when the program quits.
+- Settings that could not be saved, because the disk was full for example, destroyed the ones that were saved before.
+- A laser that does not answer held up the window.  The IPG and Opus lasers are polled in their own thread, from the first time that the widget is shown, and emit `polled`.
+- The dial of a laser did not have the limit (`maximum_current`, `maximum_power`) that was saved.
 - `qinstrument` no longer shows "QSocketNotifier::Exception is not supported on iOS" on macOS when an instrument is added.  Qt writes it for every serial port, and it is harmless.
 - The pages of the core classes in the documentation were empty.  The guides are corrected, and their examples are tested.
 - The amplitude of a DS345 lost its last digits (`0.50VP` read as 0), and was wrong if the display showed Vrms or dBm.

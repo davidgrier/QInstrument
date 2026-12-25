@@ -125,3 +125,16 @@ class TestArrowKeySuppression:
         from qtpy.QtCore import QEvent
         event = QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Return, Qt.KeyboardModifier.NoModifier)
         assert spinbox._filter.eventFilter(spinbox._spinbox, event) is False
+
+
+def test_blocking_the_widget_blocks_its_signal(qtbot):
+    widget = QRotaryEncoderSpinBox()
+    qtbot.addWidget(widget)
+    seen = []
+    widget.valueChanged.connect(seen.append)
+    with QtCore.QSignalBlocker(widget):
+        widget.setValue(10.)
+    assert widget.value() == 10.
+    assert seen == []
+    widget.setValue(20.)
+    assert seen == [20.]

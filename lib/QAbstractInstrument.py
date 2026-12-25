@@ -230,6 +230,18 @@ class QAbstractInstrument(QtCore.QObject, metaclass=_InstrumentMeta):
                 return function(*args)      # its thread has ended
         return answer.result()
 
+    def later(self, job: Callable[[], None]) -> None:
+        '''Run *job* in the thread of the instrument, and do not wait.
+
+        An instrument that is not in a worker thread runs it at once.
+
+        Parameters
+        ----------
+        job : Callable
+            Function without arguments, such as ``startPolling``.
+        '''
+        self._call.emit(job)
+
     def flush(self) -> None:
         '''Wait until the instrument has done what was asked of it.
 

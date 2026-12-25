@@ -5,6 +5,8 @@ from QInstrument.lib.QAbstractInstrument import QAbstractInstrument
 from QInstrument.lib.Configure import Configure
 from QInstrument.lib.QReconcileDialog import QReconcileDialog
 from QInstrument.lib.QSerialInstrument import QSerialInstrument
+from QInstrument.lib.devicethread import (
+    close_view, start_thread, stop_thread)
 from QInstrument.lib.lazy import find_fake_cls, values_differ
 
 try:
@@ -104,6 +106,7 @@ class QInstrumentTree(ParameterTree):
         self._updating: bool = False
         self._restored: bool = False
         self._thread: QtCore.QThread | None = None
+        self._closed = False
         self._configure = Configure()
         self._fields: list[str] | None = (
             fields if fields is not None else self.FIELDS)
@@ -283,6 +286,10 @@ class QInstrumentTree(ParameterTree):
         if not self._restored and device_open:
             self._restored = True
             QtCore.QTimer.singleShot(0, self._firstShow)
+            app = QtCore.QCoreApplication.instance()
+            assert app is not None
+            app.aboutToQuit.connect(self._onQuit)
+        self._closed = False
         super().showEvent(event)
 
     @QtCore.Slot()
@@ -354,9 +361,13 @@ class QInstrumentTree(ParameterTree):
         '''
         if not isinstance(self._device, QSerialInstrument):
             return
-        self._thread = QtCore.QThread(self)
-        self._device.moveToThread(self._thread)
-        self._thread.start()
+        self._thread = start_thread(self, self._device)
+
+    @QtCore.Slot()
+    def _onQuit(self) -> None:
+        '''Close this part of a window, which nobody else has told.'''
+        if not self._closed:
+            close_view(self)
 
     def closeEvent(self, event) -> None:
         '''Stop the worker thread and save settings when the tree is closed.
@@ -370,13 +381,10 @@ class QInstrumentTree(ParameterTree):
         configuration.
         '''
         if self._thread is not None:
-            if hasattr(self._device, 'stopPolling'):
-                self._device.stopPolling()
-            self._device.flush()        # the last changes are not lost
-            self._thread.quit()
-            self._thread.wait()
+            stop_thread(self._thread, self._device)
         if self._restored and self._device is not None:
             self._configure.save(self._device)
+        self._closed = True
         super().closeEvent(event)
 
     def _onParamChanged(self, name: str, value) -> None:

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import contextlib
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -47,10 +46,14 @@ class QRotaryEncoderSpinBox(QWidget):
     ``decimals``, ``setDecimals``, ``maximum``, ``minimum``,
     ``prefix``, ``setPrefix``, ``suffix``, ``setSuffix``,
     ``singleStep``, ``setSingleStep``, ``stepType``,
-    ``setStepType``, ``value``, ``setValue``, ``valueChanged``.
+    ``setStepType``, ``value``, ``setValue``.
     '''
 
     styleSheetUpdated = QtCore.Signal(str)
+
+    #: The value has changed.  A signal of this widget, not of the spinbox
+    #: in it, so that blocking the signals of the widget blocks this one.
+    valueChanged = QtCore.Signal(float)
 
     if TYPE_CHECKING:
         # Children of the .ui file and methods delegated to the spinbox
@@ -74,7 +77,6 @@ class QRotaryEncoderSpinBox(QWidget):
         setStepType = QDoubleSpinBox.setStepType
         value = QDoubleSpinBox.value
         setValue = QDoubleSpinBox.setValue
-        valueChanged = QDoubleSpinBox.valueChanged
 
     def __init__(self,
                  *args,
@@ -87,6 +89,7 @@ class QRotaryEncoderSpinBox(QWidget):
         self._filter = _SuppressArrowKeys(self)
         self._spinbox.installEventFilter(self._filter)
         self._inheritMethods()
+        self._spinbox.valueChanged.connect(self._onValueChanged)
         self.setColors(colors or ('white', 'red'))
         self.encoder.setFocus()
 
@@ -98,7 +101,7 @@ class QRotaryEncoderSpinBox(QWidget):
                        'suffix', 'setSuffix',
                        'singleStep', 'setSingleStep',
                        'stepType', 'setStepType',
-                       'value', 'setValue', 'valueChanged'):
+                       'value', 'setValue'):
             setattr(self, method,
                     getattr(self._spinbox, method))
 
@@ -134,7 +137,7 @@ class QRotaryEncoderSpinBox(QWidget):
         '''Set the spinbox background color gradient.
 
         Idempotent: safe to call multiple times with the same or
-        different colors without double-connecting the update slot.
+        different colors.
 
         Parameters
         ----------
@@ -143,12 +146,9 @@ class QRotaryEncoderSpinBox(QWidget):
             disable color interpolation.
         '''
         self._colors = colors
-        with contextlib.suppress(RuntimeError, TypeError):
-            self.valueChanged.disconnect(self._setColor)
         if colors is not None:
             self._c1 = QtGui.QColor(colors[0])
             self._c2 = QtGui.QColor(colors[1])
-            self.valueChanged.connect(self._setColor)
             self._refreshColor()
 
     def setMinimum(self, value: float) -> None:
@@ -172,6 +172,12 @@ class QRotaryEncoderSpinBox(QWidget):
             self._setColor(self.value())
 
     @QtCore.Slot(float)
+    def _onValueChanged(self, value: float) -> None:
+        '''Show the color of *value*, and announce it.'''
+        if self._colors is not None:
+            self._setColor(value)
+        self.valueChanged.emit(value)
+
     def _setColor(self, value: float) -> None:
         '''Update the spinbox background color for *value*.
 

@@ -1,12 +1,14 @@
 from typing import ClassVar
 import logging
+from qtpy import QtCore
+from QInstrument.lib.QPollingMixin import QPollingMixin
 from QInstrument.lib.QSerialInstrument import QSerialInstrument
 
 
 logger = logging.getLogger(__name__)
 
 
-class QOpus(QSerialInstrument):
+class QOpus(QPollingMixin, QSerialInstrument):
     '''Novanta Opus continuous-wave laser.
 
     The Opus command interface uses plain text:
@@ -62,6 +64,12 @@ class QOpus(QSerialInstrument):
         ``maximum_power`` soft cap and as the upper bound for the
         ``power`` property metadata.
     '''
+
+    #: What was read in each poll: ``power``, ``current`` and ``emission``.
+    #: Empty if the laser does not answer.
+    polled = QtCore.Signal(object)
+
+    POLL_INTERVAL: int = 2000    # ms
 
     WAVELENGTH: float = 0.       # nm — subclasses override
     MINIMUM_POWER: float = 0.    # mW
@@ -159,6 +167,23 @@ class QOpus(QSerialInstrument):
     def _getEmission(self) -> bool | None:
         '''Return whether the last power that was read is not zero.'''
         return None if self._power is None else self._power > 0
+
+    def _poll(self) -> None:
+        '''Read the output, and emit :attr:`polled`.
+
+        Asks nothing else of a laser that does not give its power, because
+        each query would wait for the whole timeout.
+        '''
+        if not getattr(self, '_polling', False):
+            return
+        values = {'power': self._getPower()}
+        if values['power'] is not None:
+            values['current'] = self._getCurrent()
+            values['emission'] = self._getEmission()
+        self.polled.emit({name: value for name, value in values.items()
+                          if value is not None})
+        if getattr(self, '_polling', False):
+            QtCore.QTimer.singleShot(self.POLL_INTERVAL, self._poll)
 
     def _getCurrent(self) -> float | None:
         '''Query and return the diode current [%] (e.g. ``'050.0%'``).'''
@@ -260,6 +285,9 @@ class QOpus(QSerialInstrument):
             Lines containing timer readings
             (e.g. ``'Laser head: 12345 Hours'``).
         '''
+        return self._ask(self._readTimers)
+
+    def _readTimers(self) -> list[str]:
         self.transmit('TIMERS?')
         lines = []
         while True:

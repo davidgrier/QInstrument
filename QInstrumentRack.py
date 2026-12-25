@@ -7,6 +7,7 @@ from pathlib import Path
 from qtpy import QtWidgets, QtCore, QtGui
 from QInstrument.lib.QInstrumentWidget import QInstrumentWidget
 from QInstrument.lib.Configure import Configure
+from QInstrument.lib.devicethread import close_view
 import importlib
 import logging
 
@@ -127,7 +128,7 @@ class _InstrumentSlot(QtWidgets.QWidget):
         Deleting an instrument widget whose thread is running ends the
         program.
         '''
-        QtCore.QCoreApplication.sendEvent(self._widget, QtGui.QCloseEvent())
+        close_view(self._widget)
 
     def setEditable(self, editable: bool) -> None:
         '''Show or hide the drag handle and close button.

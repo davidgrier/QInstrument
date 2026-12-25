@@ -621,6 +621,9 @@ class QProscan(QPollingMixin, QSerialInstrument):
             Response lines, including the terminating ``END`` line,
             or a partial list if the read timed out or hit ``max_lines``.
         '''
+        return self._ask(self._readLines, query, max_lines)
+
+    def _readLines(self, query: str, max_lines: int) -> list[str]:
         self.transmit(query)
         lines = []
         for _ in range(max_lines):

@@ -20,8 +20,8 @@ class QIPGLaserWidget(QInstrumentWidget, UiIPGLaserWidget):
     toggle each state.  Diode current is set with a rotary encoder
     spinbox.  Output power is shown as a read-only display.
 
-    The widget polls the instrument every :attr:`poll_interval` ms to
-    refresh all status fields.
+    From the first time that the widget is shown, the instrument reads its
+    status in its own thread, every :attr:`poll_interval` ms.
     '''
 
     UIFILE = 'IPGLaserWidget.ui'
@@ -42,12 +42,8 @@ class QIPGLaserWidget(QInstrumentWidget, UiIPGLaserWidget):
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
-        self._timer = QtCore.QTimer(self)
-        self._timer.setInterval(self.poll_interval)
-        self._timer.timeout.connect(self._poll)
         if self.device is not None and self.device.isOpen():
             self._setupControls()
-            self._timer.start()
 
     def _setupControls(self) -> None:
         '''Configure LED colors and rotary encoder range from device state.
@@ -75,14 +71,15 @@ class QIPGLaserWidget(QInstrumentWidget, UiIPGLaserWidget):
         '''
         min_c = float(self.device.get('minimum_current') or 0.)
         max_c = float(self.device.get('maximum_current') or 100.)
-        self.current.setMinimum(min_c)
-        self.current.setMaximum(max_c)
+        # A limit may move the dial, which must not set the laser.
+        with QtCore.QSignalBlocker(self.current):
+            self.current.setRange(min_c, max_c)
 
-    def showEvent(self, event) -> None:
-        '''Re-apply current range after the first-show config restore.'''
-        super().showEvent(event)
-        if self.device is not None and self.device.isOpen():
-            self._updateCurrentRange()
+    def _firstShow(self) -> None:
+        '''Apply the limit that was restored, and start to poll.'''
+        super()._firstShow()
+        self._updateCurrentRange()
+        self._startPolling(self.poll_interval)
 
     def _connectSignals(self) -> None:
         '''Connect widget signals to the device and wire the toggle buttons.
@@ -92,6 +89,7 @@ class QIPGLaserWidget(QInstrumentWidget, UiIPGLaserWidget):
         to their respective toggle slots.
         '''
         super()._connectSignals()
+        self.device.polled.connect(self._onPolled)
         self.aiming_button.clicked.connect(self._toggleAiming)
         self.emission_button.clicked.connect(self._toggleEmission)
 
@@ -105,23 +103,23 @@ class QIPGLaserWidget(QInstrumentWidget, UiIPGLaserWidget):
         '''Toggle laser emission: off, unless it is known to be off.'''
         self.device.set('emission', self.device.get('emission') is False)
 
-    @QtCore.Slot()
-    def _poll(self) -> None:
-        '''Read all polled status properties and update the UI.
+    @QtCore.Slot(object)
+    def _onPolled(self, status: dict[str, bool | float]) -> None:
+        '''Show the status.  The ``fault`` LED blinks during a fault.
 
-        Calls :meth:`device.status` once per poll interval to minimise
-        serial traffic, then updates each named widget.  The ``fault``
-        LED is set to blink while a fault condition is active.
+        Parameters
+        ----------
+        status : dict
+            What :meth:`QIPGLaser.status` returned.
         '''
-        status = self.device.status()
         self._noteAnswer(bool(status))
         for prop, value in status.items():
             widget = self.__dict__.get(prop)
             if widget is None:
                 continue
             if prop == 'fault' and isinstance(widget, QLedWidget):
-                # Stop any existing blink, set the correct state, then
-                # re-enable blinking only when a fault is active.
+                if value and widget.blink:
+                    continue            # do not start the blink again
                 widget.blink = False
                 widget.state = QLedWidget.ON if value else QLedWidget.OFF
                 if value:

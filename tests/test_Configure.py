@@ -176,3 +176,29 @@ class TestFilename:
     def test_timestamp_is_nonempty_string(self, cfg):
         ts = cfg.timestamp()
         assert isinstance(ts, str) and len(ts) > 0
+
+
+# ---------------------------------------------------------------------------
+# a save that fails
+# ---------------------------------------------------------------------------
+
+class TestFailedSave:
+
+    def test_the_old_file_is_kept(self, cfg, caplog):
+        cfg.save(SimpleObj({'freq': 440.0}))
+        cfg.save(SimpleObj({'freq': 1.0, 'bad': object()}))
+        assert cfg.read(SimpleObj()) == {'freq': 440.0}
+        assert 'Could not save' in caplog.text
+
+    def test_the_old_file_is_kept_if_the_disk_fails(
+            self, cfg, caplog, monkeypatch):
+        cfg.save(SimpleObj({'freq': 440.0}))
+
+        def full(*args):
+            raise OSError('No space left on device')
+
+        monkeypatch.setattr('os.replace', full)
+        cfg.save(SimpleObj({'freq': 1.0}))
+        assert cfg.read(SimpleObj()) == {'freq': 440.0}
+        assert 'No space left' in caplog.text
+        assert [f.name for f in cfg.configdir.iterdir()] == ['SimpleObj.json']

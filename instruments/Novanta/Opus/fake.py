@@ -1,3 +1,4 @@
+from qtpy import QtCore
 from QInstrument.lib.QFakeInstrument import QFakeInstrument
 from QInstrument.instruments.Novanta.Opus.instrument import QOpus
 
@@ -15,6 +16,8 @@ class QFakeOpus(QFakeInstrument, QOpus):
     through the MRO, so thin subclasses (e.g. ``QFakeOpus1064``) inherit
     the correct limits automatically.
     '''
+
+    polled = QtCore.Signal(object)
 
     def _registerProperties(self) -> None:
         register = self.registerProperty

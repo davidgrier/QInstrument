@@ -20,8 +20,9 @@ class QOpusWidget(QInstrumentWidget, UiOpusWidget):
     Laser emission is toggled with a push-button; a red LED alongside
     the button reflects the current emission state.
 
-    The widget polls the instrument every :attr:`poll_interval` ms to
-    refresh the read-only displays and the emission indicator.
+    From the first time that the widget is shown, the instrument reads the
+    values of the read-only displays and the emission indicator in its own
+    thread, every :attr:`poll_interval` ms.
     '''
 
     UIFILE = 'OpusWidget.ui'
@@ -44,12 +45,8 @@ class QOpusWidget(QInstrumentWidget, UiOpusWidget):
             cls = self.INSTRUMENT if self.INSTRUMENT is not None else QOpus
             device = cls().find()
         super().__init__(*args, device=device, **kwargs)
-        self._timer = QtCore.QTimer(self)
-        self._timer.setInterval(self.poll_interval)
-        self._timer.timeout.connect(self._poll)
         if self.device is not None and self.device.isOpen():
             self._setupControls()
-            self._timer.start()
 
     def _setupControls(self) -> None:
         '''Configure the group title, LED color and power setpoint encoder.
@@ -81,16 +78,15 @@ class QOpusWidget(QInstrumentWidget, UiOpusWidget):
         '''
         min_p = float(self.device.get('minimum_power') or 0.)
         max_p = float(self.device.get('maximum_power') or 1000.)
-        self.power_setpoint.setMinimum(min_p / 1000.)
-        self.power_setpoint.setMaximum(max_p / 1000.)
+        # A limit may move the dial, which must not set the laser.
+        with QtCore.QSignalBlocker(self.power_setpoint):
+            self.power_setpoint.setRange(min_p / 1000., max_p / 1000.)
 
-    def showEvent(self, event) -> None:
-        '''Re-apply power range after the first-show config restore.'''
-        self._timer.stop()
-        super().showEvent(event)
-        if self.device is not None and self.device.isOpen():
-            self._updatePowerRange()
-            self._timer.start()
+    def _firstShow(self) -> None:
+        '''Apply the limit that was restored, and start to poll.'''
+        super()._firstShow()
+        self._updatePowerRange()
+        self._startPolling(self.poll_interval)
 
     def _connectSignals(self) -> None:
         '''Connect the emission toggle button and power setpoint encoder.
@@ -100,6 +96,7 @@ class QOpusWidget(QInstrumentWidget, UiOpusWidget):
         their respective slots.
         '''
         super()._connectSignals()
+        self.device.polled.connect(self._onPolled)
         self.emission_button.clicked.connect(self._toggleEmission)
         self.power_setpoint.valueChanged.connect(self._setPower)
 
@@ -120,30 +117,25 @@ class QOpusWidget(QInstrumentWidget, UiOpusWidget):
         self.device.get('power')        # emission is known from the power
         self.device.set('emission', self.device.get('emission') is False)
 
-    @QtCore.Slot()
-    def _poll(self) -> None:
-        '''Read actual power, diode current, and emission state; update the UI.
+    @QtCore.Slot(object)
+    def _onPolled(self, values: dict[str, bool | float]) -> None:
+        '''Show actual power, diode current, and emission state.
 
-        Converts the instrument power [mW] to Watts for the display.
-        Only read-only status values are updated here; the power setpoint
-        encoder is left untouched.
+        Converts the instrument power [mW] to Watts for the display.  The
+        power setpoint encoder is left untouched.
+
+        Parameters
+        ----------
+        values : dict
+            What the laser answered: empty if it did not.
         '''
-        power = self.device.get('power')
-        self._noteAnswer(power is not None)
-        if power is None:
-            return
-        with QtCore.QSignalBlocker(self.power_display):
-            self.power_display.setValue(float(power) / 1000.)
-
-        current = self.device.get('current')
-        if current is not None:
-            with QtCore.QSignalBlocker(self.current_display):
-                self.current_display.setValue(float(current))
-
-        emission = self.device.get('emission')
-        if emission is not None:
-            with QtCore.QSignalBlocker(self.emission):
-                self.emission.setValue(bool(emission))
+        self._noteAnswer(bool(values))
+        if 'power' in values:
+            self.power_display.setValue(float(values['power']) / 1000.)
+        if 'current' in values:
+            self.current_display.setValue(float(values['current']))
+        if 'emission' in values:
+            self.emission.setValue(bool(values['emission']))
 
 
 if __name__ == '__main__':

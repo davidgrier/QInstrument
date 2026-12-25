@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
@@ -107,6 +109,8 @@ class Configure(QtCore.QObject):
         :meth:`configname`.  Does nothing when the settings dict is empty.
         An explicit *settings* dict may be supplied to avoid reading from
         *obj* directly — useful when *obj* lives in a worker thread.
+        Logs an error if the settings cannot be saved, and leaves the
+        file as it was.
 
         Parameters
         ----------
@@ -120,10 +124,30 @@ class Configure(QtCore.QObject):
         if not settings:
             return
         filename = self.configname(obj)
-        with open(filename, 'w', encoding='utf-8') as configfile:
-            json.dump(settings, configfile,
-                      indent=2, separators=(',', ': '),
-                      ensure_ascii=False)
+        try:
+            self._write(filename, json.dumps(
+                settings, indent=2, separators=(',', ': '),
+                ensure_ascii=False))
+        except (OSError, TypeError, ValueError) as ex:
+            logger.error(f'Could not save {filename}: {ex}')
+
+    @staticmethod
+    def _write(filename: str, text: str) -> None:
+        '''Replace the file with *text*, or leave it as it is.
+
+        A disk that is full, or a program that is stopped while it
+        writes, does not leave half a file in the place of a good one.
+        '''
+        # Another program may be saving the same file.
+        temporary = f'{filename}.{os.getpid()}.part'
+        try:
+            with open(temporary, 'w', encoding='utf-8') as configfile:
+                configfile.write(text)
+            os.replace(temporary, filename)
+        except BaseException:
+            with contextlib.suppress(OSError):
+                os.remove(temporary)
+            raise
 
     def restore(self, obj: Any) -> None:
         '''Restore *obj*'s settings from its JSON configuration file.

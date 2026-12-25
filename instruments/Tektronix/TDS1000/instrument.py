@@ -118,6 +118,9 @@ class QTDS1000(QSerialInstrument):
         TimeoutError
             If the waveform is incomplete.
         '''
+        return self._ask(self._readWaveform, channel)
+
+    def _readWaveform(self, channel: str) -> tuple[np.ndarray, np.ndarray]:
         self.transmit(f'DATA:SOURCE {channel}')
         self.transmit('DATA:WIDTH 1')
         self.transmit('DATA:ENC RPB')

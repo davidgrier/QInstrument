@@ -1,3 +1,4 @@
+from qtpy import QtCore
 from QInstrument.lib.QFakeInstrument import QFakeInstrument
 from QInstrument.instruments.IPGPhotonics.IPGLaser.instrument import QIPGLaser
 
@@ -10,6 +11,8 @@ class QFakeIPGLaser(QFakeInstrument, QIPGLaser):
     fake registers each property explicitly with ``_store``-backed getters
     rather than relying on MRO auto-mock interception.
     '''
+
+    polled = QtCore.Signal(object)
 
     def status(self) -> dict[str, bool | float]:
         '''Return all polled status properties from the in-memory store.

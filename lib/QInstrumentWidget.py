@@ -6,6 +6,7 @@ import logging
 from qtpy import uic, QtWidgets, QtCore
 from QInstrument.lib.QSerialInstrument import QSerialInstrument
 from .Configure import Configure
+from .devicethread import close_view, start_thread, stop_thread
 from .QReconcileDialog import QReconcileDialog
 from .lazy import find_fake_cls, values_differ
 
@@ -119,6 +120,7 @@ class QInstrumentWidget(QtWidgets.QWidget):
         self._debounceTimers: list[QtCore.QTimer] = []
         self._sent: set[str] = set()    # changes that wait for the answer
         self._thread: QtCore.QThread | None = None
+        self._closed = False
         uic.loadUi(self._uiPath(), self)
         if device is None and self.INSTRUMENT is not None:
             device = self.INSTRUMENT().find()
@@ -478,6 +480,10 @@ class QInstrumentWidget(QtWidgets.QWidget):
         if not self._restored and device_open:
             self._restored = True
             QtCore.QTimer.singleShot(0, self._firstShow)
+            app = QtCore.QCoreApplication.instance()
+            assert app is not None
+            app.aboutToQuit.connect(self._onQuit)
+        self._closed = False
         super().showEvent(event)
 
     @QtCore.Slot()
@@ -494,6 +500,24 @@ class QInstrumentWidget(QtWidgets.QWidget):
         self._syncProperties()
         self._startDeviceThread()
 
+    def _startPolling(self, interval: int | None = None) -> None:
+        '''Start the poll loop of the device, in the thread of the device.
+
+        For a subclass that extends :meth:`_firstShow`.  The device
+        inherits :class:`~QInstrument.lib.QPollingMixin.QPollingMixin`.
+        ``QMetaObject.invokeMethod`` would not find ``startPolling`` in a
+        fake, whose first base class does not have it.
+
+        Parameters
+        ----------
+        interval : int or None, optional
+            Milliseconds between polls.  Default: the ``POLL_INTERVAL``
+            of the device.
+        '''
+        if interval:
+            self._device.POLL_INTERVAL = interval
+        self._device.later(self._device.startPolling)
+
     def _startDeviceThread(self) -> None:
         '''Move the device into a dedicated worker thread.
 
@@ -505,9 +529,7 @@ class QInstrumentWidget(QtWidgets.QWidget):
         '''
         if not isinstance(self._device, QSerialInstrument):
             return
-        self._thread = QtCore.QThread(self)
-        self._device.moveToThread(self._thread)
-        self._thread.start()
+        self._thread = start_thread(self, self._device)
 
     def _restoreSettings(self) -> None:
         '''Reconcile hardware state with the saved configuration file.
@@ -553,6 +575,12 @@ class QInstrumentWidget(QtWidgets.QWidget):
         else:
             self._device.settings = saved
 
+    @QtCore.Slot()
+    def _onQuit(self) -> None:
+        '''Close this part of a window, which nobody else has told.'''
+        if not self._closed:
+            close_view(self)
+
     def closeEvent(self, event) -> None:
         '''Stop the worker thread and save settings when the widget is closed.
 
@@ -570,13 +598,10 @@ class QInstrumentWidget(QtWidgets.QWidget):
         for timer in self._debounceTimers:
             timer.stop()                # a pending change dies with the widget
         if self._thread is not None:
-            if hasattr(self._device, 'stopPolling'):
-                self._device.stopPolling()
-            self._device.flush()        # the last changes are not lost
-            self._thread.quit()
-            self._thread.wait()
+            stop_thread(self._thread, self._device)
         if self._restored and self._device is not None:
             self._configure.save(self._device, settings=self.settings)
+        self._closed = True
         super().closeEvent(event)
 
     @classmethod
