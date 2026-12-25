@@ -27,6 +27,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- **"Use Saved" could switch a laser on**: `emission` of the IPG and Opus lasers and `enabled` of the PDUS210 are no longer part of `settings`, and are ignored in a file that has them.  Use `set()`.  An instrument names such properties in `_VOLATILE`.
+- **Closing a rack, or removing an instrument from it, ended the program** ("QThread: Destroyed while thread is still running"), and the settings of the instruments were not saved.
 - `QInstrument[pyqt5]` no longer installs PyQt5 5.15.12, which crashes when the program starts.
 - A tree that was closed after its instrument replaced the saved settings with empty values.  `settings` leaves out what cannot be read, and is empty for an instrument that is closed.
 - **One late reply shifted every reading that followed**: each query got the answer to the one before.  Input that nobody has read is discarded before each command.

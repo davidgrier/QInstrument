@@ -67,6 +67,9 @@ class QOpus(QSerialInstrument):
     MINIMUM_POWER: float = 0.    # mW
     MAXIMUM_POWER: float = 1000.  # mW; subclasses override
 
+    #: A laser is switched on by a person, never by a saved setting.
+    _VOLATILE: frozenset[str] = frozenset({'emission'})
+
     comm: ClassVar[dict] = dict(baudRate=QSerialInstrument.BaudRate.Baud19200,
                 dataBits=QSerialInstrument.DataBits.Data8,
                 stopBits=QSerialInstrument.StopBits.OneStop,

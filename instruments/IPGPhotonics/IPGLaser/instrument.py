@@ -124,6 +124,9 @@ class QIPGLaser(QSerialInstrument):
     +---------+--------------------------+--------------------------+
     '''
 
+    #: A laser is switched on by a person, never by a saved setting.
+    _VOLATILE: frozenset[str] = frozenset({'emission'})
+
     flag: ClassVar[dict] = {'TMP': 0x2,        # over-temperature condition
             'EMX': 0x4,        # laser emission active
             'BKR': 0x8,        # excessive backreflection

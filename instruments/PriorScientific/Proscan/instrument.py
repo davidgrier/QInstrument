@@ -4,7 +4,6 @@ from typing import ClassVar
 
 import logging
 from qtpy import QtCore
-from QInstrument.lib.QAbstractInstrument import QAbstractInstrument
 from QInstrument.lib.QPollingMixin import QPollingMixin
 from QInstrument.lib.QSerialInstrument import QSerialInstrument
 
@@ -241,18 +240,6 @@ class QProscan(QPollingMixin, QSerialInstrument):
                 parity=QSerialInstrument.Parity.NoParity,
                 flowControl=QSerialInstrument.FlowControl.NoFlowControl,
                 eol='\r')
-
-    @property
-    def settings(self) -> QAbstractInstrument.Settings:
-        return {k: v for k, v in super().settings.items()
-                if k not in self._VOLATILE}
-
-    @settings.setter
-    def settings(self, s: QAbstractInstrument.Settings) -> None:
-        fset = QAbstractInstrument.settings.fset
-        assert fset is not None
-        fset(self, {k: v for k, v in s.items()
-                    if k not in self._VOLATILE})
 
     #: Unit of each property that has one.
     _UNITS: ClassVar[dict[str, str]] = {

@@ -93,6 +93,7 @@ class _InstrumentSlot(QtWidgets.QWidget):
                  parent: QtWidgets.QWidget | None = None) -> None:
         super().__init__(parent)
         self._name = name
+        self._widget = widget
         self._setupUi(widget)
         self._connectSignals()
 
@@ -118,6 +119,15 @@ class _InstrumentSlot(QtWidgets.QWidget):
             lambda pos: self.dropRequested.emit(self, pos))
         self._handle.dragging.connect(
             lambda pos: self.hoverRequested.emit(self, pos))
+
+    def shutDown(self) -> None:
+        '''Let the instrument widget save its settings and end its thread.
+
+        Qt sends a close event to a window, not to the widgets in it.
+        Deleting an instrument widget whose thread is running ends the
+        program.
+        '''
+        QtCore.QCoreApplication.sendEvent(self._widget, QtGui.QCloseEvent())
 
     def setEditable(self, editable: bool) -> None:
         '''Show or hide the drag handle and close button.
@@ -404,11 +414,14 @@ class QInstrumentRack(QtWidgets.QWidget):
 
     def clearInstruments(self) -> None:
         '''Remove and schedule deletion of all instrument widgets.'''
-        while self._slots.count():
-            item = self._slots.takeAt(0)
-            widget = item.widget() if item is not None else None
-            if widget is not None:
-                widget.deleteLater()
+        for slot in list(self._iterSlots()):
+            self._discard(slot)
+
+    def _discard(self, slot: _InstrumentSlot) -> None:
+        '''Shut *slot* down, take it out of the rack and delete it.'''
+        slot.shutDown()
+        self._slots.removeWidget(slot)
+        slot.deleteLater()
 
     @classmethod
     def _instrumentPaths(cls):
@@ -457,12 +470,9 @@ class QInstrumentRack(QtWidgets.QWidget):
             None)
 
     def _removeInstrument(self, name: str) -> None:
-        for i in range(self._slots.count()):
-            if (slot := self._slotAt(i)) is not None and slot._name == name:
-                item = self._slots.takeAt(i)
-                widget = item.widget() if item is not None else None
-                if widget is not None:
-                    widget.deleteLater()
+        for slot in self._iterSlots():
+            if slot._name == name:
+                self._discard(slot)
                 self.adjustSize()
                 break
 
@@ -548,8 +558,9 @@ class QInstrumentRack(QtWidgets.QWidget):
         super().showEvent(event)
 
     def closeEvent(self, event) -> None:
-        '''Save the instrument list when the widget is closed.
+        '''Save the instrument list and shut the instruments down.
 
+        Each instrument widget saves its settings and ends its thread.
         Persists the current instrument list to
         ``~/.QInstrument/QInstrumentRack.json``.  Only saves if
         the widget was previously shown, so test widgets closed
@@ -557,6 +568,8 @@ class QInstrumentRack(QtWidgets.QWidget):
         '''
         if self._shown:
             self._configure.save(self)
+        for slot in self._iterSlots():
+            slot.shutDown()
         super().closeEvent(event)
 
     @classmethod

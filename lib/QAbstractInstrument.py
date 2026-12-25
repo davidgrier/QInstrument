@@ -131,6 +131,11 @@ class QAbstractInstrument(QtCore.QObject, metaclass=_InstrumentMeta):
     PropertyValue = bool | int | float | str
     Settings = dict[str, PropertyValue]
 
+    #: Properties that are left out of :attr:`settings`, and so are never
+    #: restored from a file: those that would make the instrument act when
+    #: nobody asked it to, such as the emission of a laser.  Use :meth:`set`.
+    _VOLATILE: frozenset[str] = frozenset()
+
     propertyValue = QtCore.Signal(str, object)
     #: Emitted once, with the reason, when the instrument has gone (its
     #: cable was pulled).  The instrument is closed by then.
@@ -339,14 +344,14 @@ class QAbstractInstrument(QtCore.QObject, metaclass=_InstrumentMeta):
         Assigning a dict applies each value through :meth:`set`, in the
         order of the dict, and waits until the instrument has them.
 
-        Subclasses that need to exclude specific properties from
-        save/restore (e.g. motion-speed parameters that must not be
-        silently overwritten on reconnect) should override both the
-        getter and setter to filter those names.  See
-        :class:`QProscan` for an example.
+        A property that must not be restored, such as the emission of a
+        laser or the speed of a stage, is named in the class attribute
+        ``_VOLATILE``.  It is left out here, and is ignored in a dict that
+        is assigned, which may come from a file of an older version.
         '''
         return self.state(name for name, spec in self.properties.items()
-                          if spec.setter is not None)
+                          if spec.setter is not None
+                          and name not in self._VOLATILE)
 
     @settings.setter
     def settings(self, settings: Settings) -> None:
@@ -354,7 +359,8 @@ class QAbstractInstrument(QtCore.QObject, metaclass=_InstrumentMeta):
 
     def _writeSettings(self, settings: Settings) -> None:
         for key, value in settings.items():
-            self._set(key, value)
+            if key not in self._VOLATILE:
+                self._set(key, value)
 
     def isOpen(self) -> bool:
         '''Return whether the instrument can answer; ``True`` by default.'''

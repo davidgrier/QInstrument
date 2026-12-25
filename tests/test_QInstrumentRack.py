@@ -1,3 +1,4 @@
+import json
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -232,3 +233,48 @@ class TestPersistence:
         with patch.object(rack._configure, 'save') as mock_save:
             rack.close()
         mock_save.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# The instruments have threads, which end before their widgets are deleted
+# ---------------------------------------------------------------------------
+
+class TestShutDown:
+
+    @pytest.fixture
+    def running(self, qtbot, tmp_path, monkeypatch):
+        '''A rack with an instrument that works in its own thread.'''
+        monkeypatch.setenv('HOME', str(tmp_path))
+        monkeypatch.setenv('USERPROFILE', str(tmp_path))
+        w = QInstrumentRack(instruments=['DS345'], fake=True)
+        qtbot.addWidget(w)
+        w.show()
+        widget = w._slotAt(0)._widget
+        qtbot.waitUntil(lambda: widget._thread is not None
+                        and widget._thread.isRunning())
+        widget.device.set('frequency', 1234.)
+        widget.device.flush()
+        qtbot.waitUntil(lambda: widget.get('frequency') == 1234.)
+        # A failure must be a failed test, not the end of the test run
+        thread = widget._thread
+        thread.setParent(None)
+        yield w, thread, tmp_path / '.QInstrument' / 'QFakeDS345.json'
+        thread.quit()
+        thread.wait()
+
+    @pytest.mark.parametrize('end', [
+        lambda rack: rack.close(),
+        lambda rack: rack._slotAt(0)._closeButton.click(),
+        lambda rack: rack.clearInstruments(),
+    ], ids=['close', 'remove', 'clear'])
+    def test_the_thread_ends_and_the_settings_are_saved(self, running, end):
+        rack, thread, saved = running
+        end(rack)
+        assert thread.isFinished()
+        assert json.loads(saved.read_text())['frequency'] == 1234.
+
+    def test_a_closed_rack_can_be_shown_again(self, running):
+        rack, _, _ = running
+        rack.close()
+        rack.show()
+        assert rack._slotAt(0)._widget.isVisible()

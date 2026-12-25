@@ -74,6 +74,9 @@ class QPDUS210(QSerialInstrument):
         Measured amplifier temperature.
     '''
 
+    #: The output is switched on by a person, never by a saved setting.
+    _VOLATILE: frozenset[str] = frozenset({'enabled'})
+
     comm: ClassVar[dict] = dict(baudRate=QSerialInstrument.BaudRate.Baud9600,
                 dataBits=QSerialInstrument.DataBits.Data8,
                 stopBits=QSerialInstrument.StopBits.OneStop,
