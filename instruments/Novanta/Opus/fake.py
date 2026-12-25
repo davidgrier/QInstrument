@@ -22,7 +22,7 @@ class QFakeOpus(QFakeInstrument, QOpus):
     def _registerProperties(self) -> None:
         register = self.registerProperty
         register('power', ptype=float, unit='mW',
-                 getter=lambda: self._store.get('power', 0.),
+                 getter=self._getPower,
                  setter=self._fakeSetPower,
                  minimum=self.MINIMUM_POWER,
                  maximum=self.MAXIMUM_POWER)
@@ -40,11 +40,11 @@ class QFakeOpus(QFakeInstrument, QOpus):
         register('minimum_power', ptype=float, unit='mW', setter=None,
                  getter=lambda: self.MINIMUM_POWER)
         register('current', ptype=float, unit='%',
-                 getter=lambda: self._store.get('current', 0.),
+                 getter=self._getCurrent,
                  setter=lambda v: self._store.__setitem__(
                      'current', float(v)))
         register('emission', ptype=bool,
-                 getter=lambda: self._store.get('emission', False),
+                 getter=self._getEmission,
                  setter=lambda v: self._store.__setitem__(
                      'emission', bool(v)))
         register('status', ptype=bool, setter=None,
@@ -56,6 +56,17 @@ class QFakeOpus(QFakeInstrument, QOpus):
         register('psu_temperature', ptype=float, unit='°C', setter=None,
                  getter=lambda: self._store.get('psu_temperature', 25.))
         self.identification = 'Fake Novanta Opus Laser'
+
+    # What the poll loop of the laser reads.
+
+    def _getPower(self) -> float:
+        return self._store.get('power', 0.)
+
+    def _getCurrent(self) -> float:
+        return self._store.get('current', 0.)
+
+    def _getEmission(self) -> bool:
+        return self._store.get('emission', False)
 
     def _fakeSetPower(self, v: float) -> None:
         '''Store power clamped to ``[MINIMUM_POWER, maximum_power]``.

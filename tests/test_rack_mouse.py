@@ -6,7 +6,7 @@ from QInstrument import QInstrumentRack as module
 from QInstrument.QInstrumentRack import QInstrumentRack
 
 @pytest.mark.parametrize('name', QInstrumentRack.availableInstruments())
-def test_every_fake_instrument_is_shown(name, qtbot):
+def test_every_fake_instrument_is_shown(name, qtbot, caplog):
     rack = QInstrumentRack(instruments=[name], fake=True)
     qtbot.addWidget(rack)
     rack.show()
@@ -17,6 +17,7 @@ def test_every_fake_instrument_is_shown(name, qtbot):
             'SR830', 'SR844'):              # polled on request only
         assert widget.device._polling
     assert widget.isEnabled()
+    assert 'does not answer' not in caplog.text
     rack.close()
 
 
