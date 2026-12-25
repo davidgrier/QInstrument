@@ -1,4 +1,6 @@
 '''A command that takes several exchanges is not interrupted by a poll.'''
+import threading
+
 import numpy as np
 import pytest
 from qtpy import QtCore
@@ -63,7 +65,13 @@ def test_one_job_for_the_thread_of_the_instrument(
     device = connect(cls, replies)
     device.moveToThread(worker)
     jobs = []
-    device._call.connect(lambda job: jobs.append(job))
+
+    def ask(function, *args):
+        if threading.current_thread() is threading.main_thread():
+            jobs.append(function)
+        return cls._ask(device, function, *args)
+
+    device._ask = ask
     assert call(device) == result
     assert len(jobs) == 1
 

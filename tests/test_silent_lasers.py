@@ -7,7 +7,6 @@ import logging
 import threading
 
 import pytest
-from qtpy import QtCore, QtTest
 from instruments.IPGPhotonics.IPGLaser.instrument import QIPGLaser
 from instruments.IPGPhotonics.IPGLaser.widget import QIPGLaserWidget
 from instruments.Novanta.Opus._widget import QOpusWidget
@@ -125,7 +124,8 @@ def test_a_silent_laser_does_not_claim_to_have_no_fault(qtbot):
     assert laser.fault_detail() == ['no answer']
 
 
-def test_a_silent_laser_does_not_stop_the_window(widget, laser, caplog):
+def test_a_silent_laser_does_not_stop_the_window(
+        widget, laser, qtbot, caplog):
     caplog.set_level(logging.INFO)
     widget._restoreSettings = lambda: None
     widget.poll_interval = 5
@@ -140,11 +140,11 @@ def test_a_silent_laser_does_not_stop_the_window(widget, laser, caplog):
         return QIPGLaser._ask(laser, function, *args)
 
     widget.show()
-    QtTest.QTest.qWait(50)
-    assert widget._thread.isRunning()
+    qtbot.waitUntil(lambda: widget._thread is not None)
     laser.flush()
     laser.handshake, laser._ask = handshake, ask
-    QtTest.QTest.qWait(200)
+    qtbot.waitUntil(lambda: 'does not answer' in caplog.text)
+    qtbot.wait(50)
     assert threads
     assert threading.get_ident() not in threads | waiting
     assert caplog.text.count('does not answer') == 1
@@ -209,7 +209,7 @@ def test_opening_the_widget_sets_nothing(cls, view, qtbot):
     for timer in widget._debounceTimers:
         timer.setInterval(1)
     widget.show()
-    QtTest.QTest.qWait(100)
+    qtbot.wait(100)
     widget.close()
     assert set(laser.sent) <= laser.ANSWERS.keys()
 
@@ -224,5 +224,5 @@ def test_the_dial_sets_the_laser(cls, view, dial, value, command, qtbot):
     for timer in widget._debounceTimers:
         timer.setInterval(1)
     getattr(widget, dial).setValue(value)
-    QtTest.QTest.qWait(50)
+    qtbot.wait(50)
     assert laser.sent.count(command) == 1

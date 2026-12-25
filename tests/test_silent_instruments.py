@@ -125,7 +125,6 @@ def test_a_silent_pdus210_does_not_stop_the_window(qtbot, caplog):
     port.receive = lambda *args: time.sleep(0.1) or receive(*args)
     port.answers = {}
     port.threads.clear()
-    port.sent.clear()
     qtbot.waitUntil(lambda: 'does not answer' in caplog.text)
     # the interface runs between events while the instrument waits
     ticks = []
