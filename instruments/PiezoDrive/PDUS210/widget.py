@@ -31,9 +31,9 @@ class QPDUS210Widget(QInstrumentWidget, UiPDUS210):
     INSTRUMENT = QPDUS210
 
     wsetter: ClassVar[dict] = QInstrumentWidget.wsetter | {
-        'QLedWidget': 'setValue', 'QReadout': 'setValue'}
+        'QLedWidget': 'setValue'}
     wgetter: ClassVar[dict] = QInstrumentWidget.wgetter | {
-        'QLedWidget': 'value', 'QReadout': 'value'}
+        'QLedWidget': 'value'}
 
     def __init__(self, *args, interval: int | None = None, **kwargs) -> None:
         '''Initialize the widget.
@@ -53,7 +53,7 @@ class QPDUS210Widget(QInstrumentWidget, UiPDUS210):
         self.enable_button.clicked.connect(self._toggleOutput)
         for tracking in (self.phaseTracking, self.powerTracking,
                          self.currentTracking):
-            tracking.toggled.connect(self._updateWrapping)
+            tracking.toggled.connect(self._updateControls)
 
     @QtCore.Slot()
     def _toggleOutput(self) -> None:
@@ -61,12 +61,19 @@ class QPDUS210Widget(QInstrumentWidget, UiPDUS210):
         self.device.set('enabled', self.device.get('enabled') is False)
 
     @QtCore.Slot()
-    def _updateWrapping(self) -> None:
-        '''Let the frequency wrap only while the phase alone is tracked.'''
-        self.frequencyWrapping.setEnabled(
-            self.phaseTracking.isChecked()
-            and not self.powerTracking.isChecked()
-            and not self.currentTracking.isChecked())
+    def _updateControls(self) -> None:
+        '''Disable what the amplifier does not accept while it tracks.
+
+        It sets the frequency itself while it tracks the phase, and the
+        voltage while it tracks the power or the current.  The frequency
+        wraps only while the phase alone is tracked.
+        '''
+        phase = self.phaseTracking.isChecked()
+        output = (self.powerTracking.isChecked()
+                  or self.currentTracking.isChecked())
+        self.frequency.setEnabled(not phase)
+        self.targetVoltage.setEnabled(not output)
+        self.frequencyWrapping.setEnabled(phase and not output)
 
     def _firstShow(self) -> None:
         super()._firstShow()
@@ -87,7 +94,7 @@ class QPDUS210Widget(QInstrumentWidget, UiPDUS210):
                 return
         super()._onPropertyValue(name, value)
         if name.endswith('Tracking'):
-            self._updateWrapping()
+            self._updateControls()
 
 
 __all__ = ['QPDUS210Widget']

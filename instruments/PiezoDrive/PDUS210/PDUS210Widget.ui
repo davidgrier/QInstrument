@@ -272,12 +272,12 @@
          </widget>
         </item>
         <item row="4" column="2">
-         <widget class="QReadout" name="amplifierPower">
+         <widget class="QReadout" name="loadPower">
           <property name="suffix">
            <string> mW</string>
           </property>
           <property name="toolTip">
-           <string>Total power of the amplifier</string>
+           <string>Power in the load, which the tracking keeps at its setting</string>
           </property>
          </widget>
         </item>
@@ -406,14 +406,14 @@
          </widget>
         </item>
         <item row="6" column="0">
-         <widget class="QLabel" name="labelLoadPower">
+         <widget class="QLabel" name="labelAmplifierPower">
           <property name="text">
-           <string>Load power</string>
+           <string>Amplifier power</string>
           </property>
          </widget>
         </item>
         <item row="6" column="2">
-         <widget class="QReadout" name="loadPower">
+         <widget class="QReadout" name="amplifierPower">
           <property name="suffix">
            <string> mW</string>
           </property>

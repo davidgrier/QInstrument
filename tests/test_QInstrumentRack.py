@@ -139,17 +139,18 @@ class TestEditable:
 class TestMoveSlot:
 
     def test_move_first_to_second(self, rack_with_two):
+        rack_with_two.show()
         slot_alpha = rack_with_two._slotAt(0)
         # Use the geometry of Beta as the drop target
         target = rack_with_two._slotAt(1)
-        drop_pos = rack_with_two.mapToGlobal(target.geometry().center())
+        drop_pos = target.mapToGlobal(target.rect().center())
         rack_with_two._moveSlot(slot_alpha, drop_pos)
         assert rack_with_two._slotAt(0)._name == 'Beta'
         assert rack_with_two._slotAt(1)._name == 'Alpha'
 
     def test_drop_on_self_is_noop(self, rack_with_two):
         slot_alpha = rack_with_two._slotAt(0)
-        drop_pos = rack_with_two.mapToGlobal(slot_alpha.geometry().center())
+        drop_pos = slot_alpha.mapToGlobal(slot_alpha.rect().center())
         rack_with_two._moveSlot(slot_alpha, drop_pos)
         assert rack_with_two._slotAt(0)._name == 'Alpha'
 
@@ -165,7 +166,7 @@ class TestHover:
         slot_beta = rack_with_two._slotAt(1)
         # Show widgets so geometries are non-zero
         rack_with_two.show()
-        hover_pos = rack_with_two.mapToGlobal(slot_beta.geometry().center())
+        hover_pos = slot_beta.mapToGlobal(slot_beta.rect().center())
         rack_with_two._hoverSlot(slot_alpha, hover_pos)
         assert slot_beta._dropIndicator.isVisible()
         assert not slot_alpha._dropIndicator.isVisible()
@@ -175,7 +176,7 @@ class TestHover:
         slot_alpha = rack_with_two._slotAt(0)
         slot_beta = rack_with_two._slotAt(1)
         slot_beta.setHighlighted(True)
-        drop_pos = rack_with_two.mapToGlobal(slot_beta.geometry().center())
+        drop_pos = slot_beta.mapToGlobal(slot_beta.rect().center())
         rack_with_two._moveSlot(slot_alpha, drop_pos)
         assert not slot_beta._dropIndicator.isVisible()
 

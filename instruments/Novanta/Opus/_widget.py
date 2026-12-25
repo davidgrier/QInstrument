@@ -61,7 +61,7 @@ class QOpusWidget(QInstrumentWidget, UiOpusWidget):
         if wavelength is not None:
             self.groupBox.setTitle(f'Opus {int(wavelength)} nm DPSS Laser')
         self.emission.color = QLedWidget.RED
-        self.power_setpoint.setTitle('Power [W]')
+        self.power_setpoint.setTitle('Set power [W]')
         self.power_setpoint.setSingleStep(0.01)
         self.power_setpoint.setDecimals(3)
         self.power_setpoint.setColors(('white', '#68ff00'))

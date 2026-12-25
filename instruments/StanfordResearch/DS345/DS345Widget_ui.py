@@ -9,30 +9,29 @@ class UiDS345Widget:
 
     verticalLayout: QtWidgets.QVBoxLayout
     groupBox: QtWidgets.QGroupBox
+    innerLayout: QtWidgets.QVBoxLayout
     gridLayout: QtWidgets.QGridLayout
-    offsetLabel: QtWidgets.QLabel
-    amplitudeLabel: QtWidgets.QLabel
+    waveformLabel: QtWidgets.QLabel
     waveform: QtWidgets.QComboBox
-    waveformlabel: QtWidgets.QLabel
-    offset: QtWidgets.QDoubleSpinBox
-    phase: QtWidgets.QDoubleSpinBox
-    phaseLabel: QtWidgets.QLabel
-    amplitude: QtWidgets.QDoubleSpinBox
+    mute: QtWidgets.QCheckBox
     frequencyLabel: QtWidgets.QLabel
     frequency: QtWidgets.QDoubleSpinBox
-    mute: QtWidgets.QPushButton
-    modulationFrame: QtWidgets.QFrame
-    gridLayout_2: QtWidgets.QGridLayout
-    modulation: QtWidgets.QPushButton
-    pm_spanLabel: QtWidgets.QLabel
-    pm_span: QtWidgets.QDoubleSpinBox
+    amplitudeLabel: QtWidgets.QLabel
+    amplitude: QtWidgets.QDoubleSpinBox
+    phaseLabel: QtWidgets.QLabel
+    phase: QtWidgets.QDoubleSpinBox
+    offsetLabel: QtWidgets.QLabel
+    offset: QtWidgets.QDoubleSpinBox
+    modulation: QtWidgets.QCheckBox
+    modulation_typeLabel: QtWidgets.QLabel
+    modulation_type: QtWidgets.QComboBox
     am_depthLabel: QtWidgets.QLabel
     am_depth: QtWidgets.QSpinBox
+    modulation_waveformLabel: QtWidgets.QLabel
+    modulation_waveform: QtWidgets.QComboBox
     fm_spanLabel: QtWidgets.QLabel
     fm_span: QtWidgets.QDoubleSpinBox
     modulation_rateLabel: QtWidgets.QLabel
     modulation_rate: QtWidgets.QDoubleSpinBox
-    modulation_waveformLabel: QtWidgets.QLabel
-    modulation_waveform: QtWidgets.QComboBox
-    modulation_typeLabel: QtWidgets.QLabel
-    modulation_type: QtWidgets.QComboBox
+    pm_spanLabel: QtWidgets.QLabel
+    pm_span: QtWidgets.QDoubleSpinBox

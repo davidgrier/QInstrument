@@ -8,30 +8,30 @@ class UiSR844Widget:
     '''Children of SR844Widget.ui.'''
 
     verticalLayout: QtWidgets.QVBoxLayout
-    inputBox: QtWidgets.QGroupBox
+    groupBox: QtWidgets.QGroupBox
+    innerLayout: QtWidgets.QVBoxLayout
     gridLayout: QtWidgets.QGridLayout
+    inputHeading: QtWidgets.QLabel
     wide_reserveLabel: QtWidgets.QLabel
     wide_reserve: QtWidgets.QComboBox
     input_impedanceLabel: QtWidgets.QLabel
     input_impedance: QtWidgets.QComboBox
-    measurementFrame: QtWidgets.QFrame
-    gridLayout_2: QtWidgets.QGridLayout
-    sensitivity: QtWidgets.QComboBox
-    low_pass_slopeLabel: QtWidgets.QLabel
+    measurementHeading: QtWidgets.QLabel
     sensitivityLabel: QtWidgets.QLabel
+    sensitivity: QtWidgets.QComboBox
     time_constantLabel: QtWidgets.QLabel
+    time_constant: QtWidgets.QComboBox
     close_reserveLabel: QtWidgets.QLabel
     close_reserve: QtWidgets.QComboBox
-    time_constant: QtWidgets.QComboBox
+    low_pass_slopeLabel: QtWidgets.QLabel
     low_pass_slope: QtWidgets.QComboBox
-    referenceFrame: QtWidgets.QFrame
-    gridLayout_3: QtWidgets.QGridLayout
+    referenceHeading: QtWidgets.QLabel
     internal_reference: QtWidgets.QCheckBox
-    frequency: QtWidgets.QDoubleSpinBox
+    reference_impedanceLabel: QtWidgets.QLabel
+    reference_impedance: QtWidgets.QComboBox
     frequencyLabel: QtWidgets.QLabel
-    phase_label: QtWidgets.QLabel
-    phase: QtWidgets.QDoubleSpinBox
+    frequency: QtWidgets.QDoubleSpinBox
     harmonicLabel: QtWidgets.QLabel
     harmonic: QtWidgets.QSpinBox
-    reference_triggerLabel: QtWidgets.QLabel
-    reference_impedance: QtWidgets.QComboBox
+    phaseLabel: QtWidgets.QLabel
+    phase: QtWidgets.QDoubleSpinBox

@@ -3,9 +3,9 @@
  <class>IPGLaserWidget</class>
  <widget class="QWidget" name="IPGLaserWidget">
   <property name="windowTitle">
-   <string>IPG Laser</string>
+   <string>IPGLaserWidget</string>
   </property>
-  <layout class="QVBoxLayout" name="outerLayout">
+  <layout class="QVBoxLayout" name="verticalLayout">
    <property name="spacing">
     <number>2</number>
    </property>
@@ -26,383 +26,246 @@
      <property name="title">
       <string>IPG Fiber Laser</string>
      </property>
-     <layout class="QHBoxLayout" name="innerLayout">
+     <layout class="QVBoxLayout" name="innerLayout">
       <property name="spacing">
        <number>6</number>
       </property>
       <property name="leftMargin">
-       <number>6</number>
+       <number>10</number>
       </property>
       <property name="topMargin">
-       <number>4</number>
+       <number>8</number>
       </property>
       <property name="rightMargin">
-       <number>6</number>
+       <number>10</number>
       </property>
       <property name="bottomMargin">
-       <number>6</number>
+       <number>10</number>
       </property>
-      <!-- Left column: status LEDs, control pairs -->
       <item>
-       <layout class="QVBoxLayout" name="leftLayout">
+       <layout class="QHBoxLayout" name="columnsLayout" stretch="0,0,1">
         <property name="spacing">
-         <number>4</number>
+         <number>16</number>
         </property>
-        <!-- Status row: power supply, keyswitch, fault LEDs + power readout -->
         <item>
-         <layout class="QHBoxLayout" name="statusLayout">
+         <widget class="QRotaryEncoderSpinBox" name="current">
+          <property name="minimumSize">
+           <size>
+            <width>100</width>
+            <height>110</height>
+           </size>
+          </property>
+          <property name="maximumSize">
+           <size>
+            <width>120</width>
+            <height>120</height>
+           </size>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <layout class="QVBoxLayout" name="leftLayout">
           <property name="spacing">
-           <number>4</number>
+           <number>10</number>
           </property>
           <item>
-           <widget class="QGroupBox" name="supplyGroup">
-            <property name="title">
-             <string>Supply</string>
+           <layout class="QHBoxLayout" name="controlLayout">
+            <property name="spacing">
+             <number>6</number>
             </property>
-            <property name="alignment">
-             <set>Qt::AlignCenter</set>
-            </property>
-            <property name="minimumSize">
-             <size>
-              <width>52</width>
-              <height>52</height>
-             </size>
-            </property>
-            <property name="maximumSize">
-             <size>
-              <width>64</width>
-              <height>64</height>
-             </size>
-            </property>
-            <layout class="QVBoxLayout" name="supplyLedLayout">
-             <property name="leftMargin">
-              <number>4</number>
-             </property>
-             <property name="topMargin">
-              <number>2</number>
-             </property>
-             <property name="rightMargin">
-              <number>4</number>
-             </property>
-             <property name="bottomMargin">
-              <number>4</number>
-             </property>
-             <item>
-              <widget class="QLedWidget" name="power_supply">
-               <property name="minimumSize">
-                <size>
-                 <width>20</width>
-                 <height>20</height>
-                </size>
-               </property>
-               <property name="maximumSize">
-                <size>
-                 <width>32</width>
-                 <height>32</height>
-                </size>
-               </property>
-              </widget>
-             </item>
-            </layout>
-           </widget>
+            <item>
+             <widget class="QLedWidget" name="aiming">
+              <property name="minimumSize">
+               <size>
+                <width>20</width>
+                <height>20</height>
+               </size>
+              </property>
+              <property name="maximumSize">
+               <size>
+                <width>20</width>
+                <height>20</height>
+               </size>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPushButton" name="aiming_button">
+              <property name="text">
+               <string>Aiming</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLedWidget" name="emission">
+              <property name="minimumSize">
+               <size>
+                <width>20</width>
+                <height>20</height>
+               </size>
+              </property>
+              <property name="maximumSize">
+               <size>
+                <width>20</width>
+                <height>20</height>
+               </size>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPushButton" name="emission_button">
+              <property name="text">
+               <string>Emission</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <spacer name="controlSpacer">
+              <property name="orientation">
+               <enum>Qt::Horizontal</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>5</width>
+                <height>5</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+           </layout>
           </item>
           <item>
-           <widget class="QGroupBox" name="keyGroup">
-            <property name="title">
-             <string>Key</string>
+           <layout class="QHBoxLayout" name="statusLayout">
+            <property name="spacing">
+             <number>6</number>
             </property>
-            <property name="alignment">
-             <set>Qt::AlignCenter</set>
-            </property>
-            <property name="minimumSize">
-             <size>
-              <width>52</width>
-              <height>52</height>
-             </size>
-            </property>
-            <property name="maximumSize">
-             <size>
-              <width>64</width>
-              <height>64</height>
-             </size>
-            </property>
-            <layout class="QVBoxLayout" name="keyLedLayout">
-             <property name="leftMargin">
-              <number>4</number>
-             </property>
-             <property name="topMargin">
-              <number>2</number>
-             </property>
-             <property name="rightMargin">
-              <number>4</number>
-             </property>
-             <property name="bottomMargin">
-              <number>4</number>
-             </property>
-             <item>
-              <widget class="QLedWidget" name="keyswitch">
-               <property name="minimumSize">
-                <size>
-                 <width>20</width>
-                 <height>20</height>
-                </size>
-               </property>
-               <property name="maximumSize">
-                <size>
-                 <width>32</width>
-                 <height>32</height>
-                </size>
-               </property>
-              </widget>
-             </item>
-            </layout>
-           </widget>
+            <item>
+             <widget class="QLedWidget" name="power_supply">
+              <property name="minimumSize">
+               <size>
+                <width>20</width>
+                <height>20</height>
+               </size>
+              </property>
+              <property name="maximumSize">
+               <size>
+                <width>20</width>
+                <height>20</height>
+               </size>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="power_supplyLabel">
+              <property name="text">
+               <string>Supply</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLedWidget" name="keyswitch">
+              <property name="minimumSize">
+               <size>
+                <width>20</width>
+                <height>20</height>
+               </size>
+              </property>
+              <property name="maximumSize">
+               <size>
+                <width>20</width>
+                <height>20</height>
+               </size>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="keyswitchLabel">
+              <property name="text">
+               <string>Key</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLedWidget" name="fault">
+              <property name="minimumSize">
+               <size>
+                <width>20</width>
+                <height>20</height>
+               </size>
+              </property>
+              <property name="maximumSize">
+               <size>
+                <width>20</width>
+                <height>20</height>
+               </size>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="faultLabel">
+              <property name="text">
+               <string>Fault</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <spacer name="statusSpacer">
+              <property name="orientation">
+               <enum>Qt::Horizontal</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>5</width>
+                <height>5</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+           </layout>
           </item>
           <item>
-           <widget class="QGroupBox" name="faultGroup">
-            <property name="title">
-             <string>Fault</string>
+           <layout class="QGridLayout" name="readingLayout">
+            <property name="horizontalSpacing">
+             <number>12</number>
             </property>
-            <property name="alignment">
-             <set>Qt::AlignCenter</set>
+            <property name="verticalSpacing">
+             <number>4</number>
             </property>
-            <property name="minimumSize">
-             <size>
-              <width>52</width>
-              <height>52</height>
-             </size>
-            </property>
-            <property name="maximumSize">
-             <size>
-              <width>64</width>
-              <height>64</height>
-             </size>
-            </property>
-            <layout class="QVBoxLayout" name="faultLedLayout">
-             <property name="leftMargin">
-              <number>4</number>
-             </property>
-             <property name="topMargin">
-              <number>2</number>
-             </property>
-             <property name="rightMargin">
-              <number>4</number>
-             </property>
-             <property name="bottomMargin">
-              <number>4</number>
-             </property>
-             <item>
-              <widget class="QLedWidget" name="fault">
-               <property name="minimumSize">
-                <size>
-                 <width>20</width>
-                 <height>20</height>
-                </size>
-               </property>
-               <property name="maximumSize">
-                <size>
-                 <width>32</width>
-                 <height>32</height>
-                </size>
-               </property>
-              </widget>
-             </item>
-            </layout>
-           </widget>
-          </item>
-          <item>
-           <spacer name="statusSpacer">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>0</width>
-              <height>0</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item>
-           <widget class="QGroupBox" name="powerGroup">
-            <property name="title">
-             <string>Power [W]</string>
-            </property>
-            <property name="alignment">
-             <set>Qt::AlignCenter</set>
-            </property>
-            <property name="minimumSize">
-             <size>
-              <width>80</width>
-              <height>52</height>
-             </size>
-            </property>
-            <property name="maximumSize">
-             <size>
-              <width>120</width>
-              <height>64</height>
-             </size>
-            </property>
-            <layout class="QVBoxLayout" name="powerSpinLayout">
-             <property name="leftMargin">
-              <number>4</number>
-             </property>
-             <property name="topMargin">
-              <number>2</number>
-             </property>
-             <property name="rightMargin">
-              <number>4</number>
-             </property>
-             <property name="bottomMargin">
-              <number>4</number>
-             </property>
-             <item>
-              <widget class="QDoubleSpinBox" name="power">
-               <property name="readOnly">
-                <bool>true</bool>
-               </property>
-               <property name="buttonSymbols">
-                <enum>QAbstractSpinBox::NoButtons</enum>
-               </property>
-               <property name="alignment">
-                <set>Qt::AlignCenter</set>
-               </property>
-               <property name="decimals">
-                <number>2</number>
-               </property>
-               <property name="maximum">
-                <double>9999.0</double>
-               </property>
-              </widget>
-             </item>
-            </layout>
-           </widget>
+            <item row="0" column="0">
+             <widget class="QLabel" name="powerLabel">
+              <property name="text">
+               <string>Measured power</string>
+              </property>
+             </widget>
+            </item>
+            <item row="0" column="1">
+             <widget class="QReadout" name="power">
+              <property name="suffix">
+               <string> W</string>
+              </property>
+              <property name="decimals">
+               <number>2</number>
+              </property>
+             </widget>
+            </item>
+           </layout>
           </item>
          </layout>
         </item>
-        <!-- Control row: aiming and emission LED + button pairs -->
         <item>
-         <layout class="QHBoxLayout" name="controlLayout">
-          <property name="spacing">
-           <number>4</number>
-          </property>
-          <!-- Aiming: status LED + toggle button -->
-          <item>
-           <widget class="QLedWidget" name="aiming">
-            <property name="minimumSize">
-             <size>
-              <width>20</width>
-              <height>20</height>
-             </size>
-            </property>
-            <property name="maximumSize">
-             <size>
-              <width>24</width>
-              <height>24</height>
-             </size>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QPushButton" name="aiming_button">
-            <property name="text">
-             <string>Aiming</string>
-            </property>
-            <property name="minimumSize">
-             <size>
-              <width>60</width>
-              <height>0</height>
-             </size>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <spacer name="aimEmitSpacer">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeType">
-             <enum>QSizePolicy::Fixed</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>8</width>
-              <height>0</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <!-- Emission: status LED + toggle button -->
-          <item>
-           <widget class="QLedWidget" name="emission">
-            <property name="minimumSize">
-             <size>
-              <width>20</width>
-              <height>20</height>
-             </size>
-            </property>
-            <property name="maximumSize">
-             <size>
-              <width>24</width>
-              <height>24</height>
-             </size>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QPushButton" name="emission_button">
-            <property name="text">
-             <string>Emission</string>
-            </property>
-            <property name="minimumSize">
-             <size>
-              <width>60</width>
-              <height>0</height>
-             </size>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <spacer name="controlSpacer">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>0</width>
-              <height>0</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-         </layout>
-        </item>
-        <!-- Vertical spacer to fill remaining height beside the rotary encoder -->
-        <item>
-         <spacer name="verticalSpacer">
+         <spacer name="rightSpacer">
           <property name="orientation">
-           <enum>Qt::Vertical</enum>
+           <enum>Qt::Horizontal</enum>
           </property>
           <property name="sizeHint" stdset="0">
            <size>
-            <width>0</width>
-            <height>0</height>
+            <width>5</width>
+            <height>5</height>
            </size>
           </property>
          </spacer>
         </item>
        </layout>
-      </item>
-      <!-- Right column: rotary encoder spinbox for current setpoint -->
-      <item>
-       <widget class="QRotaryEncoderSpinBox" name="current">
-        <property name="maximumSize">
-         <size>
-          <width>120</width>
-          <height>16777215</height>
-         </size>
-        </property>
-       </widget>
       </item>
      </layout>
     </widget>
@@ -416,11 +279,16 @@
    <header>QInstrument.widgets.QLedWidget</header>
   </customwidget>
   <customwidget>
+   <class>QReadout</class>
+   <extends>QLabel</extends>
+   <header>QInstrument.widgets.qreadout</header>
+  </customwidget>
+  <customwidget>
    <class>QRotaryEncoderSpinBox</class>
    <extends>QWidget</extends>
    <header>QInstrument.widgets.QRotaryEncoderSpinBox</header>
   </customwidget>
  </customwidgets>
- <resources/>
- <connections/>
+ <resources />
+ <connections />
 </ui>

@@ -30,7 +30,7 @@ class UiPDUS210:
     phase: QReadout
     labelPower: QtWidgets.QLabel
     targetPower: QtWidgets.QSpinBox
-    amplifierPower: QReadout
+    loadPower: QReadout
     labelCurrent: QtWidgets.QLabel
     targetCurrent: QtWidgets.QSpinBox
     current: QReadout
@@ -41,8 +41,8 @@ class UiPDUS210:
     powerGain: QtWidgets.QSpinBox
     currentTracking: QtWidgets.QCheckBox
     currentGain: QtWidgets.QSpinBox
-    labelLoadPower: QtWidgets.QLabel
-    loadPower: QReadout
+    labelAmplifierPower: QtWidgets.QLabel
+    amplifierPower: QReadout
     labelImpedance: QtWidgets.QLabel
     impedance: QReadout
     labelTemperature: QtWidgets.QLabel

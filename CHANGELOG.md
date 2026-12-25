@@ -18,7 +18,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
-- The PDUS210 widget has a row for each quantity, with its setting, reading, tracking and gain.  Measured values look like text.  A number that is typed is sent when it is complete, not after each digit.
+- Every control widget is laid out anew, by the rules in `CLAUDE.md`: one titled box, columns that line up, measured values as plain text, no two labels alike, and switches that show their state.  The PDUS210 has a row for each quantity.  A number that is typed is sent when it is complete, not after each digit.
 - Assigning an unknown public attribute of an instrument (`lockin.frequncy = 1000.`) raises `AttributeError`.  An instrument that needs an attribute of its own is a subclass, whose constructor may add it; private names (`_name`) are free.
 - An instrument that is closed is left alone, as a camera is in QVideo: `get()` returns `None`, and `set()` and `execute()` log one warning.  They used to try, which logged a warning for each command, raised an error in some instruments, and announced a value that was never sent.
 - Assigning `settings` uses `set()` for each value, so that open windows follow, and an unknown name is logged.
@@ -30,6 +30,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- The DS345 widget has the whole range of the instrument: an amplitude up to 10 Vpp and a negative offset.
+- In the PDUS210 widget, the power setting is beside the load power, which the power tracking controls; a frequency or voltage that the tracking sets cannot be typed.
+- `QInstrumentRack` scrolls when its instruments are taller than its window, and its × buttons are not cut off.
 - In the PDUS210 widget, the Enable button did nothing, the temperature was always 0, temperature and impedance were under the headings of frequency and voltage, and the frequency was overwritten while it was typed.
 - **`qinstrument --fake` crashed when it showed a Proscan or a PDUS210.**
 - **Opening the widget of a laser changed its setting**: an Opus1064 was set to 2 W, and an IPG laser to the current that it had just reported.  `valueChanged` of `QRotaryEncoderSpinBox` was the signal of the spinbox in it, and was not blocked with the signals of the widget.

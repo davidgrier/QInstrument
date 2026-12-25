@@ -76,3 +76,13 @@ def test_the_frequency_wraps_only_while_the_phase_is_tracked(widget, device):
     assert not widget.frequencyWrapping.isEnabled()
     widget.powerTracking.setChecked(False)
     assert widget.frequencyWrapping.isEnabled()
+
+
+def test_what_the_tracking_sets_cannot_be_typed(widget):
+    assert widget.frequency.isEnabled()
+    assert widget.targetVoltage.isEnabled()
+    widget.phaseTracking.setChecked(True)
+    assert not widget.frequency.isEnabled()
+    assert widget.targetVoltage.isEnabled()
+    widget.powerTracking.setChecked(True)
+    assert not widget.targetVoltage.isEnabled()

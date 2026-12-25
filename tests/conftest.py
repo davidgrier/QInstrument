@@ -17,6 +17,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import pytest
+
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 _home = tempfile.mkdtemp(prefix='QInstrument-tests-')
@@ -25,3 +27,15 @@ os.environ['HOME'] = os.environ['USERPROFILE'] = _home
 
 sys.path.insert(0, str(Path(__file__).parent.parent))   # repo root
 sys.path.insert(0, str(Path(__file__).parent))           # tests/
+
+
+@pytest.fixture(autouse=True)
+def empty_home(tmp_path_factory, monkeypatch):
+    '''Give each test a home without the settings that another one saved.
+
+    Settings that differ from those of an instrument open a dialog, which
+    waits for an answer: a test would depend on what ran before it.
+    '''
+    home = str(tmp_path_factory.mktemp('home'))
+    monkeypatch.setenv('HOME', home)
+    monkeypatch.setenv('USERPROFILE', home)

@@ -3,15 +3,16 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 import logging
 from pathlib import Path
-from qtpy import QtCore, QtWidgets
+from qtpy import QtCore
 from QInstrument.lib.QInstrumentWidget import QInstrumentWidget
 from QInstrument.instruments.PriorScientific.Proscan.instrument import QProscan
+from QInstrument.widgets.qreadout import QReadout
 
 
 logger = logging.getLogger(__name__)
 
-_NORMAL_STYLE = 'background: lightyellow;'
-_LIMIT_STYLE = 'background: #FF6B6B;'
+_NORMAL_STYLE = ''
+_LIMIT_STYLE = 'background: #c00000; color: white;'
 
 
 if TYPE_CHECKING:
@@ -82,7 +83,7 @@ class QProscanWidget(  # pyright: ignore[reportIncompatibleVariableOverride]
         if window is not None:
             window.adjustSize()
 
-    def _lcd(self, name: str) -> QtWidgets.QLCDNumber:
+    def _readout(self, name: str) -> QReadout:
         '''Return the display child *name* (``x`` and ``y`` clash with
         :class:`QWidget` methods, so the type checker cannot see them).'''
         return vars(self)[name]
@@ -98,9 +99,9 @@ class QProscanWidget(  # pyright: ignore[reportIncompatibleVariableOverride]
             x, y, z = pos
         except (TypeError, ValueError):
             return
-        self._lcd('x').display(x)
-        self._lcd('y').display(y)
-        self.z.display(z)
+        self._readout('x').setValue(x)
+        self._readout('y').setValue(y)
+        self.z.setValue(z)
 
     @QtCore.Slot(object)
     def _onLimitsChanged(self, limits: Any) -> None:
@@ -111,9 +112,9 @@ class QProscanWidget(  # pyright: ignore[reportIncompatibleVariableOverride]
                 f'Y={limits[1]}, Z={limits[2]}')
         self._prev_limits = limits
         x_hit, y_hit, z_hit, _ = limits or (False, False, False, False)
-        self._lcd('x').setStyleSheet(_LIMIT_STYLE if x_hit else _NORMAL_STYLE)
-        self._lcd('y').setStyleSheet(_LIMIT_STYLE if y_hit else _NORMAL_STYLE)
-        self.z.setStyleSheet(_LIMIT_STYLE if z_hit else _NORMAL_STYLE)
+        for axis, hit in (('x', x_hit), ('y', y_hit), ('z', z_hit)):
+            self._readout(axis).setStyleSheet(
+                _LIMIT_STYLE if hit else _NORMAL_STYLE)
 
     @QtCore.Slot(str)
     def _onStep(self, direction: str) -> None:

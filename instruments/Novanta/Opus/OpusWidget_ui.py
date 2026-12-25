@@ -3,23 +3,24 @@
 from qtpy import QtWidgets
 
 from QInstrument.widgets.QLedWidget import QLedWidget
+from QInstrument.widgets.qreadout import QReadout
 from QInstrument.widgets.QRotaryEncoderSpinBox import QRotaryEncoderSpinBox
 
 
 class UiOpusWidget:
     '''Children of OpusWidget.ui.'''
 
-    outerLayout: QtWidgets.QVBoxLayout
+    verticalLayout: QtWidgets.QVBoxLayout
     groupBox: QtWidgets.QGroupBox
-    innerLayout: QtWidgets.QHBoxLayout
+    innerLayout: QtWidgets.QVBoxLayout
+    columnsLayout: QtWidgets.QHBoxLayout
     power_setpoint: QRotaryEncoderSpinBox
     rightLayout: QtWidgets.QVBoxLayout
-    displayFrame: QtWidgets.QFrame
-    formLayout: QtWidgets.QGridLayout
-    powerLabel: QtWidgets.QLabel
-    power_display: QtWidgets.QDoubleSpinBox
-    currentLabel: QtWidgets.QLabel
-    current_display: QtWidgets.QDoubleSpinBox
     emissionLayout: QtWidgets.QHBoxLayout
     emission: QLedWidget
     emission_button: QtWidgets.QPushButton
+    readingLayout: QtWidgets.QGridLayout
+    powerLabel: QtWidgets.QLabel
+    power_display: QReadout
+    currentLabel: QtWidgets.QLabel
+    current_display: QReadout

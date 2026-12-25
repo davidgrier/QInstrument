@@ -60,12 +60,56 @@ class _DragHandle(QtWidgets.QLabel):
         super().mouseReleaseEvent(event)
 
 
+class _SlotArea(QtWidgets.QScrollArea):
+    '''Shows the slots, and scrolls if they are taller than the window.
+
+    A plain scroll area asks for a small fixed size.  This one asks for
+    the size of its contents, and is never narrower than they are.
+    '''
+
+    def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setWidgetResizable(True)
+        self.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(
+            QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.contents = QtWidgets.QWidget()
+        self.slots = QtWidgets.QVBoxLayout()
+        self.slots.setContentsMargins(0, 0, 0, 0)
+        self.slots.setSpacing(0)
+        layout = QtWidgets.QVBoxLayout(self.contents)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addLayout(self.slots)
+        layout.addStretch()
+        self.setWidget(self.contents)
+
+    def eventFilter(self, watched: QtCore.QObject | None,
+                    event: QtCore.QEvent | None) -> bool:
+        # The scroll area watches its contents: they have a new size.
+        if (event is not None
+                and event.type() == QtCore.QEvent.Type.LayoutRequest):
+            self.updateGeometry()
+        return super().eventFilter(watched, event)
+
+    def sizeHint(self) -> QtCore.QSize:
+        '''Return the size of the contents.'''
+        return self.contents.sizeHint()
+
+    def minimumSizeHint(self) -> QtCore.QSize:
+        '''Return the width of the contents with room for a scroll bar.'''
+        bar = self.verticalScrollBar()
+        extra = bar.sizeHint().width() if bar is not None else 0
+        hint = self.contents.minimumSizeHint()
+        return QtCore.QSize(hint.width() + extra, min(hint.height(), 100))
+
+
 class _InstrumentSlot(QtWidgets.QWidget):
     '''Wraps one instrument widget with a drag handle and close button.
 
-    Layout (left to right): ⋮ drag handle | instrument widget.
-    The × close button and a drop-target indicator are overlaid
-    absolutely so they do not affect the horizontal layout.
+    Layout (left to right): ⋮ drag handle | instrument widget | × close
+    button.  A drop-target indicator is overlaid absolutely so that it
+    does not affect the horizontal layout.
 
     The close button and drag handle are shown only when the slot is
     editable (see :meth:`setEditable`).  The drop-target indicator —
@@ -105,9 +149,13 @@ class _InstrumentSlot(QtWidgets.QWidget):
         self._handle = _DragHandle(self)
         layout.addWidget(self._handle)
         layout.addWidget(widget)
-        self._closeButton = QtWidgets.QPushButton('\u00d7', self)
-        self._closeButton.setFixedSize(18, 18)
-        self._closeButton.setFlat(True)
+        self._closeButton = QtWidgets.QToolButton(self)
+        self._closeButton.setText('\u00d7')
+        self._closeButton.setToolTip('Remove this instrument')
+        self._closeButton.setStyleSheet('border: none;')
+        self._closeButton.setFixedSize(20, 20)
+        layout.addWidget(self._closeButton,
+                         alignment=QtCore.Qt.AlignmentFlag.AlignTop)
         self._dropIndicator = QtWidgets.QFrame(self)
         self._dropIndicator.setFixedHeight(3)
         self._dropIndicator.setStyleSheet('background: palette(highlight);')
@@ -157,9 +205,6 @@ class _InstrumentSlot(QtWidgets.QWidget):
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
-        btn = self._closeButton
-        btn.move(self.width() - btn.width() - 2, 2)
-        btn.raise_()
         self._dropIndicator.resize(self.width(), 3)
         self._dropIndicator.move(0, 0)
         self._dropIndicator.raise_()
@@ -209,10 +254,12 @@ class QInstrumentRack(QtWidgets.QWidget):
 
     - An "Add instrument…" toolbar button that opens a picker dialog
       listing all instruments found under ``instruments/``.
-    - A × close button overlaid on each slot to remove that instrument.
+    - A × close button beside each slot to remove that instrument.
     - A ⋮ drag handle on each slot.  Dragging highlights the target
       slot with a coloured bar and moves the dragged slot to that
       position on release.
+
+    The rack scrolls if its instruments are taller than its window.
 
     Set :attr:`editable` to ``False`` to hide all of the above, for
     example when embedding the rack in an application where the
@@ -256,11 +303,9 @@ class QInstrumentRack(QtWidgets.QWidget):
         self._toolbar = self._makeToolbar()
         self._toolbar.setVisible(self._editable)
         outer.addWidget(self._toolbar)
-        self._slots = QtWidgets.QVBoxLayout()
-        self._slots.setContentsMargins(0, 0, 0, 0)
-        self._slots.setSpacing(0)
-        outer.addLayout(self._slots)
-        outer.addStretch()
+        self._area = _SlotArea(self)
+        self._slots = self._area.slots
+        outer.addWidget(self._area)
 
     def _makeToolbar(self) -> QtWidgets.QWidget:
         bar = QtWidgets.QWidget()
@@ -498,7 +543,7 @@ class QInstrumentRack(QtWidgets.QWidget):
         hover_pos : QtCore.QPoint
             Current global cursor position.
         '''
-        local_pos = self.mapFromGlobal(hover_pos)
+        local_pos = self._area.contents.mapFromGlobal(hover_pos)
         target = next(
             (w for w in self._iterSlots() if w.geometry().contains(local_pos)),
             None)
@@ -527,7 +572,7 @@ class QInstrumentRack(QtWidgets.QWidget):
         '''
         for s in self._iterSlots():
             s.setHighlighted(False)
-        local_pos = self.mapFromGlobal(drop_pos)
+        local_pos = self._area.contents.mapFromGlobal(drop_pos)
         target = next(
             (w for w in self._iterSlots()
              if w.geometry().contains(local_pos)),

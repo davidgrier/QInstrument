@@ -3,44 +3,44 @@
 from qtpy import QtWidgets
 
 from QInstrument.widgets.QJoystickPad import QJoystickPad
+from QInstrument.widgets.qreadout import QReadout
 from QInstrument.widgets.QRotaryEncoder import QRotaryEncoder
 
 
 class UiQProscanWidget:
     '''Children of ProscanWidget.ui.'''
 
-    verticalLayout_2: QtWidgets.QVBoxLayout
-    controls: QtWidgets.QGroupBox
-    horizontalLayout: QtWidgets.QHBoxLayout
-    stageBox: QtWidgets.QGroupBox
-    gridLayout: QtWidgets.QGridLayout
-    x: QtWidgets.QLCDNumber
-    y: QtWidgets.QLCDNumber
-    joystick: QJoystickPad
-    focusBox: QtWidgets.QGroupBox
     verticalLayout: QtWidgets.QVBoxLayout
-    z: QtWidgets.QLCDNumber
+    controls: QtWidgets.QGroupBox
+    innerLayout: QtWidgets.QVBoxLayout
+    motionLayout: QtWidgets.QGridLayout
+    xLabel: QtWidgets.QLabel
+    x: QReadout
+    yLabel: QtWidgets.QLabel
+    y: QReadout
+    zLabel: QtWidgets.QLabel
+    z: QReadout
+    joystick: QJoystickPad
     zdial: QRotaryEncoder
-    corrections: QtWidgets.QFrame
-    gridLayout_3: QtWidgets.QGridLayout
+    buttonLayout: QtWidgets.QHBoxLayout
     stop: QtWidgets.QPushButton
-    mirror: QtWidgets.QPushButton
-    flip: QtWidgets.QPushButton
     set_origin: QtWidgets.QPushButton
+    mirror: QtWidgets.QCheckBox
+    flip: QtWidgets.QCheckBox
     advancedToggle: QtWidgets.QPushButton
-    advanced: QtWidgets.QFrame
-    gridLayout_2: QtWidgets.QGridLayout
-    zacceleration: QtWidgets.QSpinBox
-    speedLabel: QtWidgets.QLabel
-    accelerationLabel: QtWidgets.QLabel
-    scurveLabel: QtWidgets.QLabel
-    speed: QtWidgets.QSpinBox
+    advanced: QtWidgets.QWidget
+    advancedLayout: QtWidgets.QGridLayout
     stageLabel: QtWidgets.QLabel
     focusLabel: QtWidgets.QLabel
     stepLabel: QtWidgets.QLabel
     stepsize: QtWidgets.QDoubleSpinBox
     zstepsize: QtWidgets.QDoubleSpinBox
-    zscurve: QtWidgets.QSpinBox
-    acceleration: QtWidgets.QSpinBox
+    speedLabel: QtWidgets.QLabel
+    speed: QtWidgets.QSpinBox
     zspeed: QtWidgets.QSpinBox
+    accelerationLabel: QtWidgets.QLabel
+    acceleration: QtWidgets.QSpinBox
+    zacceleration: QtWidgets.QSpinBox
+    scurveLabel: QtWidgets.QLabel
     scurve: QtWidgets.QSpinBox
+    zscurve: QtWidgets.QSpinBox

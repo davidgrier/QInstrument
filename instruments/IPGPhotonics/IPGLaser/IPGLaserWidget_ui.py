@@ -3,32 +3,31 @@
 from qtpy import QtWidgets
 
 from QInstrument.widgets.QLedWidget import QLedWidget
+from QInstrument.widgets.qreadout import QReadout
 from QInstrument.widgets.QRotaryEncoderSpinBox import QRotaryEncoderSpinBox
 
 
 class UiIPGLaserWidget:
     '''Children of IPGLaserWidget.ui.'''
 
-    outerLayout: QtWidgets.QVBoxLayout
+    verticalLayout: QtWidgets.QVBoxLayout
     groupBox: QtWidgets.QGroupBox
-    innerLayout: QtWidgets.QHBoxLayout
+    innerLayout: QtWidgets.QVBoxLayout
+    columnsLayout: QtWidgets.QHBoxLayout
+    current: QRotaryEncoderSpinBox
     leftLayout: QtWidgets.QVBoxLayout
-    statusLayout: QtWidgets.QHBoxLayout
-    supplyGroup: QtWidgets.QGroupBox
-    supplyLedLayout: QtWidgets.QVBoxLayout
-    power_supply: QLedWidget
-    keyGroup: QtWidgets.QGroupBox
-    keyLedLayout: QtWidgets.QVBoxLayout
-    keyswitch: QLedWidget
-    faultGroup: QtWidgets.QGroupBox
-    faultLedLayout: QtWidgets.QVBoxLayout
-    fault: QLedWidget
-    powerGroup: QtWidgets.QGroupBox
-    powerSpinLayout: QtWidgets.QVBoxLayout
-    power: QtWidgets.QDoubleSpinBox
     controlLayout: QtWidgets.QHBoxLayout
     aiming: QLedWidget
     aiming_button: QtWidgets.QPushButton
     emission: QLedWidget
     emission_button: QtWidgets.QPushButton
-    current: QRotaryEncoderSpinBox
+    statusLayout: QtWidgets.QHBoxLayout
+    power_supply: QLedWidget
+    power_supplyLabel: QtWidgets.QLabel
+    keyswitch: QLedWidget
+    keyswitchLabel: QtWidgets.QLabel
+    fault: QLedWidget
+    faultLabel: QtWidgets.QLabel
+    readingLayout: QtWidgets.QGridLayout
+    powerLabel: QtWidgets.QLabel
+    power: QReadout

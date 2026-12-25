@@ -38,7 +38,7 @@ def widget(qtbot):
 
 
 def shown(widget):
-    return [widget._lcd('x').value(), widget._lcd('y').value(),
+    return [widget._readout('x').value(), widget._readout('y').value(),
             widget.z.value()]
 
 
@@ -57,13 +57,13 @@ def test_what_is_no_position_is_not_shown(widget, position):
 
 
 def test_the_limits_are_marked_and_logged_once(widget, caplog):
-    normal = widget._lcd('x').styleSheet(), widget.z.styleSheet()
+    normal = widget._readout('x').styleSheet(), widget.z.styleSheet()
     widget._onLimitsChanged((True, False, False, False))
     widget._onLimitsChanged((True, False, False, False))
-    assert widget._lcd('x').styleSheet() != widget._lcd('y').styleSheet()
+    assert widget._readout('x').styleSheet() != widget._readout('y').styleSheet()
     assert caplog.text.count('Limit switch active') == 1
     widget._onLimitsChanged(None)
-    assert widget._lcd('x').styleSheet() == widget._lcd('y').styleSheet()
+    assert widget._readout('x').styleSheet() == widget._readout('y').styleSheet()
     assert widget.z.styleSheet() == normal[1]
 
 

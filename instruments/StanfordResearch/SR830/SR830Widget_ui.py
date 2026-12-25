@@ -8,16 +8,17 @@ class UiSR830Widget:
     '''Children of SR830Widget.ui.'''
 
     verticalLayout: QtWidgets.QVBoxLayout
-    inputBox: QtWidgets.QGroupBox
+    groupBox: QtWidgets.QGroupBox
+    innerLayout: QtWidgets.QVBoxLayout
     gridLayout: QtWidgets.QGridLayout
+    inputHeading: QtWidgets.QLabel
     input_configurationLabel: QtWidgets.QLabel
-    line_filterLabel: QtWidgets.QLabel
     input_configuration: QtWidgets.QComboBox
+    line_filterLabel: QtWidgets.QLabel
     line_filter: QtWidgets.QComboBox
     dc_coupling: QtWidgets.QCheckBox
     shield_grounding: QtWidgets.QCheckBox
-    measurementFrame: QtWidgets.QFrame
-    gridLayout_2: QtWidgets.QGridLayout
+    measurementHeading: QtWidgets.QLabel
     sensitivityLabel: QtWidgets.QLabel
     sensitivity: QtWidgets.QComboBox
     time_constantLabel: QtWidgets.QLabel
@@ -27,16 +28,15 @@ class UiSR830Widget:
     low_pass_slopeLabel: QtWidgets.QLabel
     low_pass_slope: QtWidgets.QComboBox
     synchronous_filter: QtWidgets.QCheckBox
-    referenceFrame: QtWidgets.QFrame
-    gridLayout_3: QtWidgets.QGridLayout
-    reference_triggerLabel: QtWidgets.QLabel
+    referenceHeading: QtWidgets.QLabel
     internal_reference: QtWidgets.QCheckBox
-    amplitude: QtWidgets.QDoubleSpinBox
+    reference_triggerLabel: QtWidgets.QLabel
     reference_trigger: QtWidgets.QComboBox
-    amplitudeLabel: QtWidgets.QLabel
-    frequency: QtWidgets.QDoubleSpinBox
     frequencyLabel: QtWidgets.QLabel
-    phase_label: QtWidgets.QLabel
+    frequency: QtWidgets.QDoubleSpinBox
+    amplitudeLabel: QtWidgets.QLabel
+    amplitude: QtWidgets.QDoubleSpinBox
+    phaseLabel: QtWidgets.QLabel
     phase: QtWidgets.QDoubleSpinBox
     harmonicLabel: QtWidgets.QLabel
     harmonic: QtWidgets.QSpinBox

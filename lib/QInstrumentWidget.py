@@ -80,6 +80,7 @@ class QInstrumentWidget(QtWidgets.QWidget):
                'QLineEdit':      'setText',
                'QPushButton':    'setChecked',
                'QRadioButton':   'setChecked',
+               'QReadout':       'setValue',
                'QSpinBox':       'setValue'}
 
     wgetter: ClassVar[dict] = {'QCheckBox':      'isChecked',
@@ -90,6 +91,7 @@ class QInstrumentWidget(QtWidgets.QWidget):
                'QLineEdit':      'text',
                'QPushButton':    'isChecked',
                'QRadioButton':   'isChecked',
+               'QReadout':       'value',
                'QSpinBox':       'value'}
 
     wsignal: ClassVar[dict] = {'QCheckBox':      'toggled',

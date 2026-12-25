@@ -59,7 +59,7 @@ class QIPGLaserWidget(QInstrumentWidget, UiIPGLaserWidget):
         self.aiming.color       = QLedWidget.RED
         self.emission.color     = QLedWidget.RED
         self.current.setSingleStep(0.5)
-        self.current.setTitle('Current [%]')
+        self.current.setTitle('Set current [%]')
         self._updateCurrentRange()
 
     def _updateCurrentRange(self) -> None:

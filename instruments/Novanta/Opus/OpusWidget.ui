@@ -3,9 +3,9 @@
  <class>OpusWidget</class>
  <widget class="QWidget" name="OpusWidget">
   <property name="windowTitle">
-   <string>Opus DPSS Laser</string>
+   <string>OpusWidget</string>
   </property>
-  <layout class="QVBoxLayout" name="outerLayout">
+  <layout class="QVBoxLayout" name="verticalLayout">
    <property name="spacing">
     <number>2</number>
    </property>
@@ -26,179 +26,149 @@
      <property name="title">
       <string>Opus DPSS Laser</string>
      </property>
-     <layout class="QHBoxLayout" name="innerLayout">
+     <layout class="QVBoxLayout" name="innerLayout">
       <property name="spacing">
-       <number>8</number>
+       <number>6</number>
       </property>
       <property name="leftMargin">
-       <number>6</number>
+       <number>10</number>
       </property>
       <property name="topMargin">
-       <number>4</number>
+       <number>8</number>
       </property>
       <property name="rightMargin">
-       <number>6</number>
+       <number>10</number>
       </property>
       <property name="bottomMargin">
-       <number>6</number>
+       <number>10</number>
       </property>
-      <!-- Left: rotary encoder for power setpoint -->
       <item>
-       <widget class="QRotaryEncoderSpinBox" name="power_setpoint"/>
-      </item>
-      <!-- Right: status displays (top) and emission control (bottom) -->
-      <item>
-       <layout class="QVBoxLayout" name="rightLayout">
+       <layout class="QHBoxLayout" name="columnsLayout" stretch="0,0,1">
         <property name="spacing">
-         <number>4</number>
+         <number>16</number>
         </property>
-        <!-- Framed display group: Power and Current readings -->
         <item>
-         <widget class="QFrame" name="displayFrame">
-          <property name="frameShape">
-           <enum>QFrame::StyledPanel</enum>
+         <widget class="QRotaryEncoderSpinBox" name="power_setpoint">
+          <property name="minimumSize">
+           <size>
+            <width>100</width>
+            <height>110</height>
+           </size>
           </property>
-          <property name="frameShadow">
-           <enum>QFrame::Sunken</enum>
+          <property name="maximumSize">
+           <size>
+            <width>120</width>
+            <height>120</height>
+           </size>
           </property>
-          <layout class="QGridLayout" name="formLayout">
-           <property name="horizontalSpacing">
-            <number>6</number>
-           </property>
-           <property name="verticalSpacing">
-            <number>4</number>
-           </property>
-           <property name="leftMargin">
-            <number>4</number>
-           </property>
-           <property name="topMargin">
-            <number>4</number>
-           </property>
-           <property name="rightMargin">
-            <number>4</number>
-           </property>
-           <property name="bottomMargin">
-            <number>4</number>
-           </property>
-           <!-- Power row -->
-           <item row="0" column="0">
-            <widget class="QLabel" name="powerLabel">
-             <property name="text">
-              <string>Power [W]</string>
-             </property>
-             <property name="alignment">
-              <set>Qt::AlignRight|Qt::AlignVCenter</set>
-             </property>
-            </widget>
-           </item>
-           <item row="0" column="1">
-            <widget class="QDoubleSpinBox" name="power_display">
-             <property name="maximumSize">
-              <size>
-               <width>80</width>
-               <height>16777215</height>
-              </size>
-             </property>
-             <property name="readOnly">
-              <bool>true</bool>
-             </property>
-             <property name="buttonSymbols">
-              <enum>QAbstractSpinBox::NoButtons</enum>
-             </property>
-             <property name="alignment">
-              <set>Qt::AlignRight|Qt::AlignVCenter</set>
-             </property>
-             <property name="decimals">
-              <number>3</number>
-             </property>
-             <property name="maximum">
-              <double>9.999</double>
-             </property>
-            </widget>
-           </item>
-           <!-- Current row -->
-           <item row="1" column="0">
-            <widget class="QLabel" name="currentLabel">
-             <property name="text">
-              <string>Current [%]</string>
-             </property>
-             <property name="alignment">
-              <set>Qt::AlignRight|Qt::AlignVCenter</set>
-             </property>
-            </widget>
-           </item>
-           <item row="1" column="1">
-            <widget class="QDoubleSpinBox" name="current_display">
-             <property name="maximumSize">
-              <size>
-               <width>80</width>
-               <height>16777215</height>
-              </size>
-             </property>
-             <property name="readOnly">
-              <bool>true</bool>
-             </property>
-             <property name="buttonSymbols">
-              <enum>QAbstractSpinBox::NoButtons</enum>
-             </property>
-             <property name="alignment">
-              <set>Qt::AlignRight|Qt::AlignVCenter</set>
-             </property>
-             <property name="decimals">
-              <number>1</number>
-             </property>
-             <property name="maximum">
-              <double>100.0</double>
-             </property>
-            </widget>
-           </item>
-          </layout>
          </widget>
         </item>
-        <!-- Spacer pushes emission control to the bottom -->
         <item>
-         <spacer name="middleSpacer">
+         <layout class="QVBoxLayout" name="rightLayout">
+          <property name="spacing">
+           <number>10</number>
+          </property>
+          <item>
+           <layout class="QHBoxLayout" name="emissionLayout">
+            <property name="spacing">
+             <number>6</number>
+            </property>
+            <item>
+             <widget class="QLedWidget" name="emission">
+              <property name="minimumSize">
+               <size>
+                <width>20</width>
+                <height>20</height>
+               </size>
+              </property>
+              <property name="maximumSize">
+               <size>
+                <width>20</width>
+                <height>20</height>
+               </size>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPushButton" name="emission_button">
+              <property name="text">
+               <string>Emission</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <spacer name="emissionSpacer">
+              <property name="orientation">
+               <enum>Qt::Horizontal</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>5</width>
+                <height>5</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+           </layout>
+          </item>
+          <item>
+           <layout class="QGridLayout" name="readingLayout">
+            <property name="horizontalSpacing">
+             <number>12</number>
+            </property>
+            <property name="verticalSpacing">
+             <number>4</number>
+            </property>
+            <item row="0" column="0">
+             <widget class="QLabel" name="powerLabel">
+              <property name="text">
+               <string>Measured power</string>
+              </property>
+             </widget>
+            </item>
+            <item row="0" column="1">
+             <widget class="QReadout" name="power_display">
+              <property name="suffix">
+               <string> W</string>
+              </property>
+              <property name="decimals">
+               <number>3</number>
+              </property>
+             </widget>
+            </item>
+            <item row="1" column="0">
+             <widget class="QLabel" name="currentLabel">
+              <property name="text">
+               <string>Diode current</string>
+              </property>
+             </widget>
+            </item>
+            <item row="1" column="1">
+             <widget class="QReadout" name="current_display">
+              <property name="suffix">
+               <string>%</string>
+              </property>
+              <property name="decimals">
+               <number>1</number>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </item>
+         </layout>
+        </item>
+        <item>
+         <spacer name="rightSpacer">
           <property name="orientation">
-           <enum>Qt::Vertical</enum>
+           <enum>Qt::Horizontal</enum>
           </property>
           <property name="sizeHint" stdset="0">
            <size>
-            <width>0</width>
-            <height>0</height>
+            <width>5</width>
+            <height>5</height>
            </size>
           </property>
          </spacer>
-        </item>
-        <!-- Emission control: LED indicator + toggle button -->
-        <item>
-         <layout class="QHBoxLayout" name="emissionLayout">
-          <property name="spacing">
-           <number>4</number>
-          </property>
-          <item>
-           <widget class="QLedWidget" name="emission">
-            <property name="minimumSize">
-             <size>
-              <width>20</width>
-              <height>20</height>
-             </size>
-            </property>
-            <property name="maximumSize">
-             <size>
-              <width>24</width>
-              <height>24</height>
-             </size>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QPushButton" name="emission_button">
-            <property name="text">
-             <string>Emission</string>
-            </property>
-           </widget>
-          </item>
-         </layout>
         </item>
        </layout>
       </item>
@@ -214,11 +184,16 @@
    <header>QInstrument.widgets.QLedWidget</header>
   </customwidget>
   <customwidget>
+   <class>QReadout</class>
+   <extends>QLabel</extends>
+   <header>QInstrument.widgets.qreadout</header>
+  </customwidget>
+  <customwidget>
    <class>QRotaryEncoderSpinBox</class>
    <extends>QWidget</extends>
    <header>QInstrument.widgets.QRotaryEncoderSpinBox</header>
   </customwidget>
  </customwidgets>
- <resources/>
- <connections/>
+ <resources />
+ <connections />
 </ui>
