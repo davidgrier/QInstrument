@@ -7,5 +7,6 @@ Widgets
    qjoystick
    qjoystickpad
    qledwidget
+   qreadout
    qrotaryencoder
    qrotaryencoderspinbox

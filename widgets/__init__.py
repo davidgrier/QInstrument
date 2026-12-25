@@ -4,6 +4,7 @@ _lazy = {
     'QJoystick':              'QJoystick',
     'QJoystickPad':           'QJoystickPad',
     'QLedWidget':             'QLedWidget',
+    'QReadout':               'qreadout',
     'QRotaryEncoder':         'QRotaryEncoder',
     'QRotaryEncoderSpinBox':  'QRotaryEncoderSpinBox',
 }

@@ -2,41 +2,48 @@
 
 from qtpy import QtWidgets
 
+from QInstrument.widgets.QLedWidget import QLedWidget
+from QInstrument.widgets.qreadout import QReadout
 
 
 class UiPDUS210:
     '''Children of PDUS210Widget.ui.'''
 
     verticalLayout: QtWidgets.QVBoxLayout
-    enable: QtWidgets.QPushButton
-    groupSettings: QtWidgets.QGroupBox
+    groupBox: QtWidgets.QGroupBox
+    innerLayout: QtWidgets.QVBoxLayout
+    outputLayout: QtWidgets.QHBoxLayout
+    enabled: QLedWidget
+    enable_button: QtWidgets.QPushButton
     gridLayout: QtWidgets.QGridLayout
+    headSetting: QtWidgets.QLabel
+    headReading: QtWidgets.QLabel
+    headTracking: QtWidgets.QLabel
+    headGain: QtWidgets.QLabel
     labelFrequency: QtWidgets.QLabel
-    labelTargetVoltage: QtWidgets.QLabel
-    labelTargetPhase: QtWidgets.QLabel
-    labelTargetPower: QtWidgets.QLabel
-    labelTargetCurrent: QtWidgets.QLabel
     frequency: QtWidgets.QDoubleSpinBox
+    measuredFrequency: QReadout
+    labelVoltage: QtWidgets.QLabel
     targetVoltage: QtWidgets.QSpinBox
+    labelPhase: QtWidgets.QLabel
     targetPhase: QtWidgets.QSpinBox
+    phase: QReadout
+    labelPower: QtWidgets.QLabel
     targetPower: QtWidgets.QSpinBox
+    amplifierPower: QReadout
+    labelCurrent: QtWidgets.QLabel
     targetCurrent: QtWidgets.QSpinBox
-    spinBox: QtWidgets.QSpinBox
-    impedance: QtWidgets.QSpinBox
-    phase: QtWidgets.QSpinBox
-    amplifierPower: QtWidgets.QSpinBox
-    current: QtWidgets.QSpinBox
-    groupTracking: QtWidgets.QGroupBox
-    horizontalLayout: QtWidgets.QHBoxLayout
-    phaseTracking: QtWidgets.QCheckBox
-    powerTracking: QtWidgets.QCheckBox
-    currentTracking: QtWidgets.QCheckBox
+    current: QReadout
     frequencyWrapping: QtWidgets.QCheckBox
-    groupGain: QtWidgets.QGroupBox
-    gridLayout_2: QtWidgets.QGridLayout
-    labelPhaseGain: QtWidgets.QLabel
-    labelPowerGain: QtWidgets.QLabel
-    labelCurrentGain: QtWidgets.QLabel
+    phaseTracking: QtWidgets.QCheckBox
     phaseGain: QtWidgets.QSpinBox
+    powerTracking: QtWidgets.QCheckBox
     powerGain: QtWidgets.QSpinBox
+    currentTracking: QtWidgets.QCheckBox
     currentGain: QtWidgets.QSpinBox
+    labelLoadPower: QtWidgets.QLabel
+    loadPower: QReadout
+    labelImpedance: QtWidgets.QLabel
+    impedance: QReadout
+    labelTemperature: QtWidgets.QLabel
+    temperature: QReadout

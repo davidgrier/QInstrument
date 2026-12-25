@@ -218,6 +218,17 @@ self._saved_amplitude: float   # set on mute, restored on unmute
 ```
 Only provide a default when it is genuinely meaningful.
 
+### Widget layout
+
+`instruments/PiezoDrive/PDUS210/` is the reference.
+
+- One titled `QGroupBox` for each instrument, and headings in it instead of more frames.  Margins are 2, 1, 2, 1 outside the box and 10, 8, 10, 10 inside.
+- One grid, so that columns line up: a quantity has a row, with its label, setting and reading.  No two labels are alike.
+- A setting is a field.  A reading is a `QReadout`, which is plain text.
+- A switch shows its state: a `QLedWidget` named for the property beside a button `<name>_button`, or a check box.  Stop and the outputs stand out.
+- Number fields have `keyboardTracking` off, so that a number is sent when it is complete.
+- Look at a picture of the panel (`widget.grab().save(...)`) before you commit: tests do not see what is invisible.
+
 ### Method naming
 
 Method names must match what the method does. When writing or reviewing a docstring, verify that the DS345 (or other instrument) command mnemonic matches the method name. Rename if they conflict.

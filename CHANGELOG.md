@@ -9,6 +9,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- `QReadout` shows a measured value with its unit as plain text.
 - `later(job)` runs a function in the thread of the instrument: `device.later(device.startPolling)` starts to poll.
 - A property is also an attribute, as in QVideo: `lockin.frequency = 1000.` is `lockin.set('frequency', 1000.)`, and `lockin.frequency` is `lockin.get('frequency')`.  The assignment used to make a new attribute that the instrument knew nothing about.  Tab completion lists the properties.
 - An instrument whose serial port goes away, because the cable was pulled, is closed and emits `lost(reason)`, as a camera does in QVideo.  One error is logged, and its widget or tree is disabled.
@@ -17,6 +18,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The PDUS210 widget has a row for each quantity, with its setting, reading, tracking and gain.  Measured values look like text.  A number that is typed is sent when it is complete, not after each digit.
 - Assigning an unknown public attribute of an instrument (`lockin.frequncy = 1000.`) raises `AttributeError`.  An instrument that needs an attribute of its own is a subclass, whose constructor may add it; private names (`_name`) are free.
 - An instrument that is closed is left alone, as a camera is in QVideo: `get()` returns `None`, and `set()` and `execute()` log one warning.  They used to try, which logged a warning for each command, raised an error in some instruments, and announced a value that was never sent.
 - Assigning `settings` uses `set()` for each value, so that open windows follow, and an unknown name is logged.
@@ -28,6 +30,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- In the PDUS210 widget, the Enable button did nothing, the temperature was always 0, temperature and impedance were under the headings of frequency and voltage, and the frequency was overwritten while it was typed.
 - **`qinstrument --fake` crashed when it showed a Proscan or a PDUS210.**
 - **Opening the widget of a laser changed its setting**: an Opus1064 was set to 2 W, and an IPG laser to the current that it had just reported.  `valueChanged` of `QRotaryEncoderSpinBox` was the signal of the spinbox in it, and was not blocked with the signals of the widget.
 - `amplitude_modulation()` of the DS345 sent its samples high byte first, and the instrument expects the low byte first.  It also went on when the instrument was not ready.  Samples beyond the full amplitude are limited; they used to change sign.
