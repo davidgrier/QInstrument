@@ -27,6 +27,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- The pages of the core classes in the documentation were empty.  The guides are corrected, and their examples are tested.
 - The amplitude of a DS345 lost its last digits (`0.50VP` read as 0), and was wrong if the display showed Vrms or dBm.
 - The buttons of a `.ui` file that are named for a method of the instrument did nothing.
 - A DS345 or Proscan that does not answer raised `ValueError` when its settings were read.  `report()` of the SR830 and SR844 and `position()` of the Proscan return `None` then, `status()` of the PDUS210 is empty, and `moving` has no value, where it was `False`.  A widget keeps its last value.

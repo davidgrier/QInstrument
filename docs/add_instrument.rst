@@ -7,7 +7,7 @@ The reference implementation is
 reading its source alongside this page is recommended.
 
 The example instrument is a fictional "Acme Systems Model 1000" bench
-supply with two float properties — ``voltage`` (read/write) and
+supply with three properties — ``voltage`` and ``speed`` (read/write) and
 ``current`` (read-only) — and a single ``reset`` method.  Its serial
 protocol follows the standard ``CMD?`` / ``CMDvalue`` convention.
 
@@ -37,7 +37,7 @@ Create the directory tree and its ``__init__.py`` files:
            └── Model1000Widget.ui
 
 If the manufacturer directory does not yet exist, add it to the
-``packages`` list in ``pyproject.toml`` (see :ref:`Step 7 <step6-pyproject>`).
+``packages`` list in ``pyproject.toml`` (see :ref:`Step 7 <step7-pyproject>`).
 
 ----
 
@@ -45,8 +45,8 @@ Step 2 — ``instrument.py``
 --------------------------
 
 Inherit from :class:`~QInstrument.lib.QSerialInstrument.QSerialInstrument`.
-Define a ``comm`` dict with the serial parameters, call
-``_registerProperties()`` from ``__init__``, and implement
+Define a ``comm`` dict with the serial parameters, implement
+``_registerProperties()``, which the base class calls, and implement
 ``identify()``.
 
 .. code-block:: python
@@ -144,6 +144,9 @@ Define a ``comm`` dict with the serial parameters, call
 - ``identify()`` must return ``True`` only for the correct model.
   :meth:`~QInstrument.lib.QSerialInstrument.QSerialInstrument.find`
   calls it on each port until one succeeds.
+- A property that must not be restored from a file, such as the emission of
+  a laser, is named in the class attribute ``_VOLATILE``:
+  ``_VOLATILE = frozenset({'emission'})``.
 
 ----
 
@@ -153,9 +156,9 @@ Step 3 — ``fake.py``
 Inherit from both :class:`~QInstrument.lib.QFakeInstrument.QFakeInstrument`
 and the instrument class (MRO order matters: fake first).
 Call the real ``_registerProperties()`` so the fake mirrors every
-registered property.  ``QFakeInstrument`` provides a ``_store`` dict
-whose values are returned by the auto-generated getters, so most
-properties need no extra code.
+registered property.  ``QFakeInstrument`` replaces ``_register()`` with one
+that keeps the values in the dict ``_store``, so the properties that use it
+need no extra code.  Register the others again.
 
 .. code-block:: python
 
@@ -166,32 +169,27 @@ properties need no extra code.
    class QFakeModel1000(QFakeInstrument, QModel1000):
        '''Simulated Model 1000 for UI development without hardware.
 
-       ``voltage`` and ``current`` are backed by ``_store``.
-       ``current`` is read-only in the real instrument; the fake
-       initializes it to a plausible default so the widget renders
-       sensibly at startup.
+       ``current`` does not use ``_register()``, so it is registered
+       again, with a plausible value.
        '''
 
        def _registerProperties(self) -> None:
            QModel1000._registerProperties(self)
-           self._store.setdefault('current', 0.0)
+           self.registerProperty('current', ptype=float, unit='A',
+                                 setter=None,
+                                 getter=lambda: 0.5)
 
 
    __all__ = ['QFakeModel1000']
 
 **Key points**
 
-- ``QFakeInstrument._registerProperties()`` does **not** need to be
-  called explicitly; ``QModel1000._registerProperties(self)`` runs
-  first and the ``_register()`` helper produces closures that call
-  ``getValue()`` / ``transmit()``, which are no-ops in
-  ``QFakeInstrument``.  The standard backing-attribute convention
-  (``self._AUTO``) handles the rest automatically.
-- Clamp the ``_store`` values for read-only status properties to
-  sensible defaults so the widget has something to display.
-- If any property uses non-standard getter/setter logic (like DS345's
-  ``amplitude`` or ``mute``), override it in ``_registerProperties``
-  to use ``_store`` directly instead of calling the wire protocol.
+- A property that ``_register()`` made starts at zero.  Set a better value
+  in ``_store``: ``self._store['voltage'] = 5.``.
+- A property with a getter or setter of its own (``current`` here, or
+  ``amplitude`` and ``mute`` of the DS345) would ask a port that is not
+  there, and have no value.  Registering it again replaces it.  Give it the
+  same ``unit`` and ``choices``.
 
 ----
 
@@ -230,8 +228,10 @@ widget to match the property name it should bind to:
 
 - A ``QDoubleSpinBox`` named ``voltage`` binds to the ``voltage``
   property automatically.
-- A ``QLabel`` named ``current`` displays the current value
-  (read-only binding; the widget is never edited by the user).
+- A ``QDoubleSpinBox`` named ``current``, with ``readOnly`` checked and
+  ``buttonSymbols`` set to ``NoButtons``, displays the current.  A
+  ``QLabel`` shows properties whose type is ``str`` only.
+- A ``QPushButton`` named ``reset`` runs the ``reset`` method.
 
 The binding is purely by name — no code is required.
 :class:`~QInstrument.lib.QInstrumentWidget.QInstrumentWidget` calls
@@ -239,16 +239,15 @@ The binding is purely by name — no code is required.
 and :meth:`device.set <QInstrument.lib.QAbstractInstrument.QAbstractInstrument.set>`
 on every matching widget.
 
-**Registering ``minimum`` and ``maximum``**
+**Limits**
 
-Pass ``minimum`` and ``maximum`` to ``registerProperty()`` (or
-``_register()``), and ``QInstrumentWidget`` will apply them to
-``QDoubleSpinBox`` and ``QSpinBox`` widgets automatically:
+Set the range of a spin box in Qt Designer: the default of a
+``QDoubleSpinBox`` ends at 99.99.  The tree takes its limits from the
+``minimum`` and ``maximum`` of the property:
 
 .. code-block:: python
 
-   self.registerProperty('voltage', getter=..., setter=...,
-                         ptype=float, minimum=0., maximum=30.)
+   self._register('voltage', 'VOLT', unit='V', minimum=0., maximum=30.)
 
 **Using the fake device interactively**
 
@@ -308,7 +307,7 @@ importable without triggering Qt:
 
 ----
 
-.. _step6-pyproject:
+.. _step7-pyproject:
 
 Step 7 — ``pyproject.toml``
 ---------------------------
@@ -341,8 +340,8 @@ Step 8 — Test it
 
    python -m QInstrument.instruments.AcmeSystems.Model1000.widget
 
-With no hardware connected the widget opens in a disconnected state.
-Pass a fake device explicitly for a fully interactive test:
+With no hardware connected the widget uses the fake.  To do the same in a
+program, pass the fake device:
 
 .. code-block:: python
 
@@ -387,7 +386,7 @@ on thin subclasses in sibling packages.  See
    ├── Opus/           ← base package (no widget.py — not shown in picker)
    │   ├── instrument.py   QOpus base class
    │   ├── fake.py
-   │   └── widget.py
+   │   └── _widget.py      the shared widget
    ├── Opus532/        ← model subclass
    │   ├── instrument.py   class QOpus532(QOpus): WAVELENGTH = 532; ...
    │   ├── fake.py
@@ -396,5 +395,6 @@ on thin subclasses in sibling packages.  See
    ├── Opus660/
    └── Opus1064/
 
-The base package may omit ``widget.py`` so it does not appear in the
-"Add instrument…" picker; only the concrete model packages do.
+The shared widget is in ``_widget.py`` because the "Add instrument…" picker
+lists every package that has a ``widget.py``, and the base class is not a
+model.

@@ -2,26 +2,29 @@
 
 import os
 import sys
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as _get_version
 from pathlib import Path
 
 # Use Qt's offscreen platform so Qt classes can be imported by autodoc
 # without a display (required on ReadTheDocs and other headless build hosts).
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
-# The repo root is one level up from docs/.  Adding it to sys.path lets
-# autodoc import QInstrument without requiring an editable install.
-sys.path.insert(0, str(Path(__file__).parent.parent))
+# The repository is the package, so its parent goes on the path: autodoc then
+# imports QInstrument without an editable install.  Qt and pyqtgraph are
+# imported too, not mocked: a class cannot be derived from a mock and keep
+# its documentation.  Install the extras docs, tree and pyqt6.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 # -- Project information -----------------------------------------------------
 
 project = 'QInstrument'
 author = 'David G. Grier'
 copyright = '2022–2026, David G. Grier'
-from importlib.metadata import version as _get_version, PackageNotFoundError
 try:
     release = _get_version('QInstrument')
 except PackageNotFoundError:
-    release = '2.2.0'
+    release = ''
 
 # -- General configuration ---------------------------------------------------
 
@@ -46,21 +49,11 @@ autodoc_default_options = {
     'show-inheritance': True,
 }
 
-# Qt is not available on the RTD build server; mock all Qt-related imports
-autodoc_mock_imports = [
-    'PyQt5',
-    'PyQt6',
-    'PySide2',
-    'PySide6',
-    'qtpy',
-    'numpy',
-    'pyqtgraph',
-]
-
 # intersphinx: link to external package docs
 intersphinx_mapping = {
     'python': ('https://docs.python.org/3', None),
     'numpy':  ('https://numpy.org/doc/stable', None),
+    'pyqtgraph': ('https://pyqtgraph.readthedocs.io/en/latest', None),
 }
 
 exclude_patterns = ['_build']
@@ -77,32 +70,11 @@ def _skip_signal_docstring(app, what, name, obj, options, lines):
     Signals are documented in their class docstrings' Signals sections;
     per-attribute autodoc adds only noise.
 
-    Two cases:
-
-    * **PyQt6 installed** (local build): ``pyqtSignal`` objects carry a
-      C-extension docstring ``pyqtSignal(*types, ...)`` whose ``*types``
-      triggers an RST "Inline emphasis start-string" parse error.
-    * **Qt mocked** (ReadTheDocs build): Signal attributes become
-      ``MagicMock`` instances whose ``__doc__`` is the ``MagicMock``
-      class docstring — irrelevant content that would clutter the page.
-
-    Both cases are caught here and the lines are cleared.
+    The docstring of a ``pyqtSignal``, ``pyqtSignal(*types, ...)``, is no
+    valid RST.  A signal that has a ``#:`` comment keeps it.
     '''
-    # Case 1: real pyqtSignal (PyQt6 installed locally)
-    try:
-        from PyQt6.QtCore import pyqtSignal
-        if isinstance(obj, pyqtSignal):
-            lines.clear()
-            return
-    except ImportError:
-        pass
-    # Case 2: mocked Signal (MagicMock on ReadTheDocs / CI)
-    try:
-        from unittest.mock import NonCallableMock
-        if isinstance(obj, NonCallableMock):
-            lines.clear()
-    except ImportError:
-        pass
+    if any('pyqtSignal(' in line for line in lines):
+        lines.clear()
 
 
 def setup(app):

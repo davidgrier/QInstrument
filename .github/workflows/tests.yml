@@ -96,6 +96,22 @@ jobs:
         if: matrix.qt == 'pyqt6'
         run: python -X faulthandler -m pytest --tb=short -q --cov --cov-report=term
 
+  docs:
+    name: Documentation
+    runs-on: ubuntu-latest
+    # A class that cannot be imported is only a warning, and its page is
+    # empty: -W makes it an error.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libgl1 libegl1 libglib2.0-0 libxkbcommon0 libdbus-1-3
+      - run: pip install -e ".[docs,tree,pyqt6]"
+      - run: python -m sphinx -W --keep-going -b html docs docs/_build/html
+
   package:
     name: Build and check the wheel
     runs-on: ubuntu-latest

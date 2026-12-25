@@ -4,7 +4,7 @@ QInstrument
 A Qt-based framework for controlling scientific instruments over serial
 ports.  Instruments are represented as Qt objects with a uniform property
 system, automatic UI binding, and JSON-based configuration persistence.
-Any Qt binding (PyQt5, PyQt6, PySide2, PySide6) is supported via ``qtpy``.
+PyQt6 and PyQt5 are supported via ``qtpy``; PySide6 is experimental.
 
 .. toctree::
    :maxdepth: 2

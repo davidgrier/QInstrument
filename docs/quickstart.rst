@@ -21,9 +21,10 @@ from ``~/.QInstrument/QInstrumentRack.json``:
 You can also use ``python -m QInstrument`` in place of ``qinstrument``.
 
 At runtime, click **Add instrument…** to load an instrument from the
-list of available drivers, or right-click any instrument panel to
-remove it.  The rack saves its instrument list on close and restores
-it on next launch.
+list of available drivers.  The **×** in the corner of a panel removes it,
+and the handle at its left moves it.  The rack saves its instrument list on
+close and restores it on next launch.  ``qinstrument --fake`` uses simulated
+instruments.
 
 Run a single instrument widget from the command line
 -----------------------------------------------------
@@ -51,9 +52,10 @@ Import classes using the full manufacturer path:
    widget.show()
    app.exec()
 
-The widget saves the instrument's property values to
-``~/.QInstrument/QDS345.json`` on close and restores them on next
-launch.
+The widget saves the instrument's settings to
+``~/.QInstrument/QDS345.json`` on close.  If they differ from those of the
+instrument on next launch, it asks which to use.  The emission of a laser and
+the output of the PDUS210 are never restored: switch them on yourself.
 
 Use a simulated instrument
 --------------------------
@@ -63,7 +65,8 @@ When hardware is not available, pass a fake device directly:
 .. code-block:: python
 
    from qtpy.QtWidgets import QApplication
-   from QInstrument.instruments.StanfordResearch.DS345 import QDS345Widget, QFakeDS345
+   from QInstrument.instruments.StanfordResearch.DS345 import (
+       QDS345Widget, QFakeDS345)
 
    app = QApplication([])
    widget = QDS345Widget(device=QFakeDS345())
@@ -85,7 +88,8 @@ Access instrument properties programmatically
 
 A misspelled name raises ``AttributeError``.  ``ds345.get('frequency')`` and
 ``ds345.set('frequency', 1000.)`` do the same for a name that is in a
-variable, and ``ds345.properties`` lists the names.
+variable, and ``ds345.properties`` lists the names.  A value is ``None`` if
+the instrument does not answer.
 
 Use a parameter tree
 --------------------
@@ -104,7 +108,7 @@ Then use the tree the same way as the widget:
 .. code-block:: python
 
    from qtpy.QtWidgets import QApplication
-   from QInstrument.instruments.StanfordResearch.DS345 import QDS345Tree
+   from QInstrument.instruments.StanfordResearch.DS345.tree import QDS345Tree
 
    app = QApplication([])
    tree = QDS345Tree()
@@ -129,7 +133,7 @@ To restrict the display, pass a ``fields`` list at instantiation time:
 
 .. code-block:: python
 
-   tree = QDS345Tree(fields=['frequency', 'amplitude', 'function'])
+   tree = QDS345Tree(fields=['frequency', 'amplitude', 'waveform'])
 
 The names must match those used in :meth:`registerProperty` /
 :meth:`registerMethod`.  The display order follows the list.
@@ -140,7 +144,7 @@ For a permanent per-class subset, declare :attr:`FIELDS` on the subclass:
 
    class QDS345Tree(QInstrumentTree):
        INSTRUMENT = QDS345
-       FIELDS = ['frequency', 'amplitude', 'function']
+       FIELDS = ['frequency', 'amplitude', 'waveform']
 
 If any name in ``fields`` or :attr:`FIELDS` does not match a registered
 property or method, a warning is logged and the full set of properties

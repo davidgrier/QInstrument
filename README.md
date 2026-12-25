@@ -9,15 +9,15 @@
 A Qt-based framework for controlling scientific instruments over serial ports.
 Instruments are represented as Qt objects with a uniform property system,
 automatic UI binding, and JSON-based configuration persistence.
-Any Qt binding (PyQt5, PyQt6, PySide2, PySide6) is supported via `qtpy`.
+PyQt6 and PyQt5 are supported via `qtpy`; PySide6 is experimental.
 
 ## Instruments
 
 ### IPG Photonics
 - **YLR Series**: Ytterbium fiber laser
 
-### Laser Quantum
-- **Opus**: Continuous-wave laser
+### Novanta (Laser Quantum)
+- **Opus 532, 660 and 1064**: Continuous-wave lasers
 
 ### PiezoDrive
 - **PDUS210**: Piezo transducer driver
@@ -36,8 +36,7 @@ Any Qt binding (PyQt5, PyQt6, PySide2, PySide6) is supported via `qtpy`.
 ## Installation
 
 ```bash
-pip install QInstrument
-pip install PyQt6          # or PyQt5, PySide2, PySide6
+pip install 'QInstrument[pyqt6]'     # or pyqt5, pyside6
 ```
 
 Installing from PyPI also places a `qinstrument` command on your PATH.
@@ -64,8 +63,8 @@ qinstrument DS345 SR830
 
 On subsequent runs, `qinstrument` with no arguments restores the
 last-used instrument list automatically.  Use the **Add instrument…**
-button to add instruments at runtime, or right-click any instrument
-to remove it.
+button to add instruments at runtime, and the × in the corner of an
+instrument to remove it.  `qinstrument --fake` uses simulated instruments.
 
 <img src="https://raw.githubusercontent.com/davidgrier/QInstrument/main/docs/QDS345Widget.png" width="50%" alt="DS345 Widget">
 
@@ -74,7 +73,7 @@ to remove it.
 Each instrument widget also has a built-in `example()` entry point:
 
 ```bash
-python -m QInstrument.instruments.DS345.widget
+python -m QInstrument.instruments.StanfordResearch.DS345.widget
 ```
 
 This finds a connected DS345 and opens its control panel.
@@ -98,6 +97,7 @@ app.exec()
 When hardware is not available, pass a fake device directly:
 
 ```python
+from qtpy.QtWidgets import QApplication
 from QInstrument.instruments import QDS345Widget, QFakeDS345
 
 app = QApplication([])
@@ -124,30 +124,26 @@ QWidget
                              # add/remove; saves/restores instrument list
 ```
 
-Each instrument lives in `instruments/<Name>/` with three files:
+Each instrument lives in `instruments/<Manufacturer>/<Name>/`:
 
 | File | Purpose |
 |------|---------|
 | `instrument.py` | Serial communication and property registration |
 | `fake.py` | Simulated instrument for UI development without hardware |
 | `widget.py` | Qt widget, `.ui` file binding, `example()` entry point |
+| `tree.py` | Parameter tree of all properties (needs the `tree` extra) |
 
 ## Development
 
-Run the test suite:
-
 ```bash
 source .qi/bin/activate
-pytest tests/
+pre-commit install      # checks before a commit, all tests before a push
+python -m pytest
 ```
 
-Tests run automatically before every `git push` via a pre-push hook.
-To install the hook in a fresh clone:
-
-```bash
-cp hooks/pre-push .git/hooks/pre-push   # if tracked, else set up manually
-chmod +x .git/hooks/pre-push
-```
+[CONTRIBUTING.md](CONTRIBUTING.md) has the rest, and the documentation has
+[a tutorial](https://qinstrument.readthedocs.io/en/latest/add_instrument.html)
+on adding an instrument.
 
 ## Acknowledgements
 

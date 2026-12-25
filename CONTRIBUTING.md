@@ -32,9 +32,13 @@ dependencies or the package list in `pyproject.toml`.
 To build the documentation locally:
 
 ```bash
-pip install -e ".[docs]"
-sphinx-build -b html docs docs/_build/html
+pip install -e ".[docs,tree,pyqt6]"
+python -m sphinx -W -b html -E docs docs/_build/html
 ```
+
+`-W` makes a warning an error, as in CI: a class that cannot be imported is
+only a warning otherwise, and its page is empty.  The Python examples of the
+README and the guides are run by `tests/test_docs.py`.
 
 ## Running the tests and the linter
 
@@ -43,16 +47,16 @@ python -m pytest                           # everything
 python -m pytest tests/test_QDS345.py      # one file
 python -m pytest --cov                     # coverage; pyproject.toml sets the floor
 ruff check .                               # also runs in CI
-pyright                                    # lib/ only; CI fails on an error
+pyright                                    # CI fails on an error
 ```
 
 Tests never need hardware: every instrument is tested against its fake or
-a stand-in for the serial port.  On a machine without a display, set
-`QT_QPA_PLATFORM=offscreen`.
+a stand-in for the serial port.  They open no windows, and keep their
+settings in a temporary directory.
 
 CI runs the suite at the ends of the supported range, Python 3.11 with PyQt5
 and 3.14 with PyQt6 (and with PySide6, which is experimental), runs
-`ruff check .`, measures coverage, and builds the wheel.
+`ruff check .`, measures coverage, and builds the wheel and the documentation.
 A pull request needs the tests and the linter to pass.
 
 Some tests check the conventions of the code (`tests/test_conventions.py`:
