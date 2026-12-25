@@ -15,7 +15,21 @@ def _get_subpackages() -> list[str]:
     return _subpackages
 
 
+def _exported() -> list[str]:
+    '''Return the names that the instrument packages export.'''
+    names: list[str] = []
+    for subpkg in _get_subpackages():
+        try:
+            mod = importlib.import_module(subpkg)
+        except ImportError:
+            continue
+        names.extend(getattr(mod, '__all__', []))
+    return names
+
+
 def __getattr__(name: str):
+    if name == '__all__':       # for ``import *``
+        return _exported()
     for subpkg in _get_subpackages():
         try:
             mod = importlib.import_module(subpkg)
@@ -24,15 +38,3 @@ def __getattr__(name: str):
         except ImportError:
             continue
     raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
-
-
-__all__ = [
-    'DS345',
-    'IPGLaser',
-    'Opus',
-    'PiezoDrive',
-    'Proscan',
-    'SR830',
-    'SR844',
-    'TDS1000',
-]

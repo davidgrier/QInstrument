@@ -118,7 +118,7 @@ class QDS345(QSerialInstrument):
         self._saved_amplitude: float
         register = self.registerProperty
         register('amplitude', unit='Vpp',
-                 getter=lambda: float(self.handshake('AMPL?')[:-4]),
+                 getter=self._getAmplitude,
                  setter=lambda v: self.transmit(f'AMPL {float(v)}VP'))
         register('mute', ptype=bool,
                  getter=lambda: self._muted,
@@ -215,19 +215,33 @@ class QDS345(QSerialInstrument):
                 'trigger() is only effective when trigger_source is 0.')
         self.transmit('*TRG')
 
+    def _getAmplitude(self) -> float | None:
+        '''Return the amplitude [Vpp], or ``None`` if there is no answer.
+
+        ``AMPL? VP`` asks for Vpp (``'1.00VP'``), and changes the display
+        to it.  ``AMPL?`` alone answers in the units of the display.
+        '''
+        try:
+            return float(self.handshake('AMPL? VP').removesuffix('VP'))
+        except ValueError:
+            return None
+
     def _setMute(self, value: bool) -> None:
         '''Setter for the ``mute`` property.
 
         On mute: reads and saves the current amplitude, then sets it
         to zero. On unmute: restores the saved amplitude. Idempotent —
-        repeated calls with the same value are no-ops.
+        repeated calls with the same value are no-ops.  Does not mute if
+        the amplitude, which must be restored later, cannot be read.
         '''
         value = bool(value)
         if value == self._muted:
             return
         if value:
             amplitude = self.get('amplitude')
-            assert amplitude is not None
+            if amplitude is None:
+                logger.warning('The amplitude cannot be read: not muted')
+                return
             self._saved_amplitude = float(amplitude)
             self.transmit('AMPL 0.0VP')
             self._muted = True

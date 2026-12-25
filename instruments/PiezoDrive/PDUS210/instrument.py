@@ -4,12 +4,16 @@ from typing import ClassVar
 
 import logging
 from struct import unpack
+
+from qtpy import QtCore
+
+from QInstrument.lib.QPollingMixin import QPollingMixin
 from QInstrument.lib.QSerialInstrument import QSerialInstrument
 
 logger = logging.getLogger(__name__)
 
 
-class QPDUS210(QSerialInstrument):
+class QPDUS210(QPollingMixin, QSerialInstrument):
     '''PiezoDrive PDUS210 Ultrasonic Power Amplifier.
 
     Controls a PiezoDrive PDUS210 piezoelectric amplifier over RS-232.
@@ -73,6 +77,13 @@ class QPDUS210(QSerialInstrument):
     temperature : float [°C]
         Measured amplifier temperature.
     '''
+
+    POLL_INTERVAL: int = 200
+
+    #: What :meth:`startPolling` reads in each cycle.
+    MEASUREMENTS: tuple[str, ...] = (
+        'current', 'loadPower', 'amplifierPower', 'frequency',
+        'impedance', 'phase', 'temperature')
 
     #: The output is switched on by a person, never by a saved setting.
     _VOLATILE: frozenset[str] = frozenset({'enabled'})
@@ -158,6 +169,20 @@ class QPDUS210(QSerialInstrument):
         '''
         return 'FALSE' in self.handshake('DISABLE')
 
+    def _poll(self) -> None:
+        '''Read the measurements, which emits :attr:`propertyValue`.
+
+        A cycle ends at the first one that gets no answer, because each
+        would wait for the whole timeout.
+        '''
+        if not getattr(self, '_polling', False):
+            return
+        for name in self.MEASUREMENTS:
+            if self.get(name) is None:
+                break
+        if getattr(self, '_polling', False):
+            QtCore.QTimer.singleShot(self.POLL_INTERVAL, self._poll)
+
     def save(self) -> str:
         '''Save current parameters to permanent storage.
 
@@ -179,10 +204,15 @@ class QPDUS210(QSerialInstrument):
         dict
             The current values, by the names of the controller: the
             measured phase is ``measuredPhase`` here and ``phase`` in
-            :meth:`state`.
+            :meth:`state`.  Empty if the controller does not answer.
         '''
+        return self._ask(self._readStatus)
+
+    def _readStatus(self) -> dict:
         self.transmit('getSTATE')
-        data = self._interface.readn(80)
+        data = self.readn(80)
+        if len(data) < 80:
+            return {}
         keys = ['enabled', 'phaseTracking', 'currentTracking', 'powerTracking',
                 'errorAmp', 'errorLoad', 'errorTemperature',
                 'voltage', 'frequency', 'minFrequency', 'maxFrequency',

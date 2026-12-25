@@ -73,8 +73,8 @@ class _InstrumentSlot(QtWidgets.QWidget):
 
     Signals
     -------
-    removeRequested(str)
-        Emitted when the × button is clicked, carrying the slot name.
+    removeRequested(object)
+        Emitted when the × button is clicked, carrying this slot.
     dropRequested(object, QtCore.QPoint)
         Emitted on drag release, carrying this slot and the global
         drop position.
@@ -83,7 +83,7 @@ class _InstrumentSlot(QtWidgets.QWidget):
         current global cursor position.
     '''
 
-    removeRequested = QtCore.Signal(str)
+    removeRequested = QtCore.Signal(object)
     dropRequested = QtCore.Signal(object, QtCore.QPoint)
     hoverRequested = QtCore.Signal(object, QtCore.QPoint)
 
@@ -114,7 +114,7 @@ class _InstrumentSlot(QtWidgets.QWidget):
 
     def _connectSignals(self) -> None:
         self._closeButton.clicked.connect(
-            lambda: self.removeRequested.emit(self._name))
+            lambda: self.removeRequested.emit(self))
         self._handle.dropped.connect(
             lambda pos: self.dropRequested.emit(self, pos))
         self._handle.dragging.connect(
@@ -295,7 +295,8 @@ class QInstrumentRack(QtWidgets.QWidget):
     @settings.setter
     def settings(self, settings: dict) -> None:
         self.clearInstruments()
-        self.addInstrumentsByNames(settings.get('instruments', []))
+        self.addInstrumentsByNames(settings.get('instruments', []),
+                                   fake=self._fake)
 
     @property
     def editable(self) -> bool:
@@ -331,7 +332,7 @@ class QInstrumentRack(QtWidgets.QWidget):
                     .removeprefix('Q')
                     .removesuffix('Widget'))
         slot = _InstrumentSlot(name, instrument, self)
-        slot.removeRequested.connect(self._removeInstrument)
+        slot.removeRequested.connect(self._removeSlot)
         slot.dropRequested.connect(self._moveSlot)
         slot.hoverRequested.connect(self._hoverSlot)
         slot.setEditable(self._editable)
@@ -472,9 +473,12 @@ class QInstrumentRack(QtWidgets.QWidget):
     def _removeInstrument(self, name: str) -> None:
         for slot in self._iterSlots():
             if slot._name == name:
-                self._discard(slot)
-                self.adjustSize()
+                self._removeSlot(slot)
                 break
+
+    def _removeSlot(self, slot: _InstrumentSlot) -> None:
+        self._discard(slot)
+        self.adjustSize()
 
     def _hoverSlot(self,
                    slot: _InstrumentSlot,

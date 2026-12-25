@@ -320,6 +320,9 @@ class QInstrumentWidget(QtWidgets.QWidget):
     def _onPropertyValue(self, name: str, value: object) -> None:
         '''Update the widget for *name* with *value*, blocking its signal.
 
+        The widget keeps its last value if *value* is ``None``, which
+        means that the instrument did not answer.
+
         Connected to :attr:`device.propertyValue` so that values
         arriving from either synchronous or queued :meth:`device.get`
         calls are applied without triggering a round-trip back to the
@@ -332,7 +335,7 @@ class QInstrumentWidget(QtWidgets.QWidget):
         value : object
             New value from the device.
         '''
-        if name not in self._properties:
+        if value is None or name not in self._properties:
             return
         widget = self.__dict__.get(name)
         if not isinstance(widget, QtWidgets.QWidget):
@@ -377,7 +380,7 @@ class QInstrumentWidget(QtWidgets.QWidget):
             widget = getattr(self, method)
             if isinstance(widget, QtWidgets.QPushButton):
                 widget.clicked.connect(
-                    lambda m=method: self._device.execute(m))
+                    lambda _=False, m=method: self._device.execute(m))
 
     def _connectDebounced(
             self,

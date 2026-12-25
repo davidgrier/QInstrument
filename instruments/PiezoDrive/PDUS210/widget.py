@@ -21,25 +21,39 @@ class QPDUS210Widget(QInstrumentWidget, UiPDUS210):
 
     Displays measured values (current, voltage, frequency, impedance, phase,
     load power, amplifier power, temperature) and provides controls for
-    setpoints and tracking modes.  Polls the instrument at a fixed interval.
+    setpoints and tracking modes.  The instrument polls the measured values
+    in its own thread, from the first time that the widget is shown.
     '''
 
     UIFILE = str(Path(__file__).parent / 'PDUS210Widget.ui')
     INSTRUMENT = QPDUS210
 
     def __init__(self, *args, interval: int | None = None, **kwargs) -> None:
-        super().__init__(*args, **kwargs)
-        self._timer = QtCore.QTimer(self)
-        self._timer.timeout.connect(self._poll)
-        if self.device is not None and self.device.isOpen():
-            self._timer.start(interval or 200)
+        '''Initialize the widget.
 
-    @QtCore.Slot()
-    def _poll(self) -> None:
-        '''Query and display all measured values.'''
-        for name in ('current', 'loadPower', 'amplifierPower',
-                     'frequency', 'impedance', 'phase', 'temperature'):
-            self.device.get(name)
+        Parameters
+        ----------
+        interval : int or None, optional
+            Milliseconds between polls.
+            Default: :attr:`QPDUS210.POLL_INTERVAL`.
+        '''
+        super().__init__(*args, **kwargs)
+        self._interval = interval
+
+    def _firstShow(self) -> None:
+        super()._firstShow()
+        if self._interval:
+            self.device.POLL_INTERVAL = self._interval
+        QtCore.QMetaObject.invokeMethod(
+            self.device, 'startPolling',
+            QtCore.Qt.ConnectionType.QueuedConnection)
+
+    @QtCore.Slot(str, object)
+    def _onPropertyValue(self, name: str, value: object) -> None:
+        '''Show a value, and say so once when the amplifier is silent.'''
+        if name == self.device.MEASUREMENTS[0]:     # read in every poll
+            self._noteAnswer(value is not None)
+        super()._onPropertyValue(name, value)
 
 
 __all__ = ['QPDUS210Widget']

@@ -269,7 +269,7 @@ class QProscan(QPollingMixin, QSerialInstrument):
                 unit=self._UNITS.get(name))
         self.registerProperty(
             'stepsize',
-            getter=lambda: float(self.handshake('X').split(',')[0]),
+            getter=self._getStepsize,
             setter=lambda v: self.expect(f'X,{float(v)},{float(v)}', '0'),
             ptype=float,
             unit=self._UNITS['stepsize'])
@@ -312,7 +312,7 @@ class QProscan(QPollingMixin, QSerialInstrument):
             ptype=bool)
         self.registerProperty(
             'moving',
-            getter=lambda: bool(self.status() & 0xF),
+            getter=self._isMoving,
             setter=None,
             ptype=bool)
         self.registerProperty(
@@ -320,6 +320,18 @@ class QProscan(QPollingMixin, QSerialInstrument):
             getter=self.active_limits,
             setter=None,
             ptype=object)
+
+    def _getStepsize(self) -> float | None:
+        '''Return the step size in x (``X`` answers ``u,v``).'''
+        try:
+            return float(self.handshake('X').split(',')[0])
+        except ValueError:
+            return None
+
+    def _isMoving(self) -> bool | None:
+        '''Return whether an axis moves, or ``None`` for no answer.'''
+        status = self.getValue('$', int)
+        return None if status is None else bool(int(status) & 0xF)
 
     def receive(self, **kwargs) -> str:
         '''Return the next response line, handling E18 queue-full errors.
@@ -363,29 +375,35 @@ class QProscan(QPollingMixin, QSerialInstrument):
         time-sensitive reads — stage position and active limits — into
         a single poll cycle.  Position is emitted via
         :attr:`positionChanged`; limits via :attr:`limitsChanged`.
-        Parse errors are logged at DEBUG level and skipped without
-        stopping the loop.
+        Neither is emitted if the controller does not answer.  An error
+        is logged at DEBUG level and does not stop the loop.
         '''
         if not getattr(self, '_polling', False):
             return
         try:
-            self.position()
-            self.limitsChanged.emit(self.active_limits())
+            if self.position() is not None:
+                bits = self._limitBits('LMT')
+                if bits is not None:
+                    self.limitsChanged.emit(self._parse_limits(bits))
         except (ValueError, TypeError) as exc:
-            logger.debug('poll error: %s', exc)
+            logger.debug(f'poll error: {exc}')
         if getattr(self, '_polling', False):
             QtCore.QTimer.singleShot(self.POLL_INTERVAL, self._poll)
 
-    def position(self) -> list[int]:
+    def position(self) -> list[int] | None:
         '''Return the current stage position and emit :attr:`positionChanged`.
 
         Returns
         -------
-        list[int]
+        list[int] or None
             ``[x, y, z]`` coordinates of the current stage position
-            in µm.
+            in µm.  ``None``, and no signal, if the controller does not
+            answer.
         '''
-        pos = list(map(int, self.handshake('P').split(',')))
+        try:
+            pos = list(map(int, self.handshake('P').split(',')))
+        except ValueError:
+            return None
         self.positionChanged.emit(pos)
         return pos
 
@@ -516,9 +534,10 @@ class QProscan(QPollingMixin, QSerialInstrument):
         -------
         tuple[bool, bool, bool, bool] or None
             ``(x, y, z, fourth)`` — ``True`` on each axis that had a
-            limit triggered since the previous call; ``None`` if none.
+            limit triggered since the previous call; ``None`` if none,
+            or if the controller does not answer.
         '''
-        return self._parse_limits(int(self.handshake('='), 16))
+        return self._parse_limits(self._limitBits('=') or 0)
 
     def active_limits(self) -> tuple[bool, bool, bool, bool] | None:
         '''Return per-axis limit switches currently in contact.
@@ -530,9 +549,17 @@ class QProscan(QPollingMixin, QSerialInstrument):
         -------
         tuple[bool, bool, bool, bool] or None
             ``(x, y, z, fourth)`` — ``True`` on each axis whose limit
-            switch is currently active; ``None`` if none.
+            switch is currently active; ``None`` if none, or if the
+            controller does not answer.
         '''
-        return self._parse_limits(int(self.handshake('LMT'), 16))
+        return self._parse_limits(self._limitBits('LMT') or 0)
+
+    def _limitBits(self, query: str) -> int | None:
+        '''Return the limit switches as bits, or ``None`` for no answer.'''
+        try:
+            return int(self.handshake(query), 16)
+        except ValueError:
+            return None
 
     def _parse_limits(self, raw: int) -> tuple[bool, bool, bool, bool] | None:
         if raw == 0:

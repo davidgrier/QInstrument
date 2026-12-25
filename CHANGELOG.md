@@ -27,6 +27,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- The amplitude of a DS345 lost its last digits (`0.50VP` read as 0), and was wrong if the display showed Vrms or dBm.
+- The buttons of a `.ui` file that are named for a method of the instrument did nothing.
+- A DS345 or Proscan that does not answer raised `ValueError` when its settings were read.  `report()` of the SR830 and SR844 and `position()` of the Proscan return `None` then, `status()` of the PDUS210 is empty, and `moving` has no value, where it was `False`.  A widget keeps its last value.
+- A PDUS210 that does not answer froze the window for 7 s in each poll.  It is polled in its own thread, and `status()` no longer reads the port from another one.
+- `qinstrument --fake` looked for hardware when it restored the last rack.
+- The close button of the second of two instruments of the same kind removed the first.
+- `from QInstrument.instruments import *` raised `AttributeError`.
+- The tests replaced the settings in `~/.QInstrument` of the person who ran them.
 - **"Use Saved" could switch a laser on**: `emission` of the IPG and Opus lasers and `enabled` of the PDUS210 are no longer part of `settings`, and are ignored in a file that has them.  Use `set()`.  An instrument names such properties in `_VOLATILE`.
 - **Closing a rack, or removing an instrument from it, ended the program** ("QThread: Destroyed while thread is still running"), and the settings of the instruments were not saved.
 - `QInstrument[pyqt5]` no longer installs PyQt5 5.15.12, which crashes when the program starts.

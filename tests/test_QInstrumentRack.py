@@ -94,7 +94,7 @@ class TestSettings:
     def test_settings_setter_reloads(self, rack_with_two):
         with patch.object(rack_with_two, 'addInstrumentsByNames') as mock_add:
             rack_with_two.settings = {'instruments': ['X', 'Y']}
-        mock_add.assert_called_once_with(['X', 'Y'])
+        mock_add.assert_called_once_with(['X', 'Y'], fake=False)
 
     def test_settings_empty_when_rack_clear(self, rack):
         assert rack.settings == {'instruments': []}
@@ -278,3 +278,20 @@ class TestShutDown:
         rack.close()
         rack.show()
         assert rack._slotAt(0)._widget.isVisible()
+
+
+class TestTwoOfAKind:
+
+    def test_the_button_removes_its_own_instrument(self, rack):
+        for _ in range(2):
+            rack.addInstrument(_FakeWidget(), 'Same')
+        first, second = rack._iterSlots()
+        second._closeButton.click()
+        assert list(rack._iterSlots()) == [first]
+
+
+def test_a_fake_rack_restores_fake_instruments(qtbot):
+    rack = QInstrumentRack(fake=True)
+    qtbot.addWidget(rack)
+    rack.settings = {'instruments': ['DS345']}
+    assert type(rack._slotAt(0)._widget.device).__name__ == 'QFakeDS345'

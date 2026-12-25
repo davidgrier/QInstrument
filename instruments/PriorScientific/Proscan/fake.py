@@ -102,11 +102,8 @@ class QFakeProscan(QFakeInstrument, QProscan):
     def emergency_stop(self) -> bool:
         return True
 
-    def triggered_limits(self) -> None:
-        return None
-
-    def active_limits(self) -> None:
-        return None
+    def _limitBits(self, query: str) -> int:
+        return 0
 
     def stop(self) -> bool:
         return True

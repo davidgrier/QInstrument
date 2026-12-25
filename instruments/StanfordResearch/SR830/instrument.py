@@ -194,7 +194,7 @@ class QSR830(QSerialInstrument):
         '''
         return 'SR830' in self.handshake('*IDN?')
 
-    def report(self) -> list[float]:
+    def report(self) -> list[float] | None:
         '''Return the current frequency, magnitude, and phase.
 
         Uses the SNAP command for simultaneous capture, avoiding the
@@ -202,11 +202,16 @@ class QSR830(QSerialInstrument):
 
         Returns
         -------
-        list[float]
-            [frequency [Hz], R [V], theta [degrees]]
+        list[float] or None
+            [frequency [Hz], R [V], theta [degrees]], or ``None`` if the
+            instrument does not answer.
         '''
         response = self.handshake('SNAP?9,3,4')
-        return list(map(float, response.split(',')))
+        try:
+            frequency, r, theta = map(float, response.split(','))
+        except ValueError:
+            return None
+        return [frequency, r, theta]
 
     def reset(self) -> None:
         '''Reset the SR830 to its factory default settings.'''
