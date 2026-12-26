@@ -35,9 +35,10 @@ jobs:
     # The report is empty, so a type error fails the workflow.  Pyright and
     # PyQt6 (whose stubs pyright reads) are pinned: a newer version finds new
     # things, and they are for us to fix when we choose to move (change the
-    # pins and the report together).  The stubs of PyQt6 6.12.1 declare the
-    # `arguments` keyword of pyqtSignal as required, which every
-    # QtCore.Signal(...) call is then reported for.
+    # pins and the report together).  Skip PyQt6 6.12.1, whose stubs declare
+    # the `arguments` keyword of pyqtSignal as required, so that every
+    # QtCore.Signal(...) call is reported.  There is no PyQt6-Qt6 6.12.2:
+    # PyQt6 6.12.2 runs on the Qt of 6.12.1.
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -45,7 +46,7 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: pyproject.toml
-      - run: pip install -e ".[dev-pyqt6]" pyright==1.1.414 PyQt6==6.12.0 PyQt6-Qt6==6.12.0
+      - run: pip install -e ".[dev-pyqt6]" pyright==1.1.414 PyQt6==6.12.2 PyQt6-Qt6==6.12.1
       - run: pyright
 
   test:
